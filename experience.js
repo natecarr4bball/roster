@@ -152,4 +152,3 @@ document.addEventListener('submit',e=>{
   const d=new FormData(e.target),action=String(d.get('action')||'').trim();if(!action){toast('Add a next action.');return;}
   state.journeyTasks[id]={...state.journeyTasks[id],action:action.slice(0,120),due:String(d.get('due')||'')};touchSchool(id,'Follow-up updated');persist();closeModal();render(true);toast('Follow-up saved.');
 });
-render(true);
