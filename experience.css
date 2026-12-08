@@ -69,6 +69,73 @@
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.athlete-ticket,.upgraded-hero .athlete-ticket{transform:none!important}.experience-links>a:hover{transform:none}}
 .upgraded-hero{overflow:hidden!important}.upgraded-hero .floating-note{right:6px}
 
+/* Task-focused workspace and responsive comparison. */
+.athlete-summary{display:flex;align-items:center;gap:14px;border:1px solid var(--line);border-radius:14px;background:white;padding:16px 20px;margin-bottom:22px}
+.athlete-summary>div{flex:1;min-width:0}.athlete-summary strong{display:block;overflow-wrap:anywhere}.athlete-summary p{font-size:.875rem;color:var(--muted)}
+.athlete-summary .text-btn{flex-shrink:0;font-size:.875rem}
+.dashboard-focus{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(260px,1fr);gap:22px;margin-bottom:22px;align-items:start}
+.dashboard-focus .move-step{grid-template-columns:28px minmax(0,1fr) auto;padding-block:18px}.dashboard-focus .move-step>a{grid-column:3;grid-row:1;align-self:center}
+.plan-hint{font-size:.875rem;color:var(--muted);margin:18px 0}.plan-hint a{color:#1451b8;text-decoration:underline;text-underline-offset:3px}
+.follow-up{padding:16px 0;border-bottom:1px solid var(--line);margin-bottom:16px}.follow-up:first-child{padding-top:0}.follow-up strong{overflow-wrap:anywhere}.follow-up p{font-size:.875rem;color:var(--muted);margin-top:4px}
+.editor-summary{padding:24px;background:#0c1629;color:white;border-radius:16px}.editor-summary strong{font-size:1.35rem;overflow-wrap:anywhere}.editor-summary p{margin:8px 0 16px;color:#c6d4ec;font-size:.875rem}
+.photo-tools{position:relative}.photo-tools .sr-only{left:0;top:0}
+.profile-toolbar{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:14px 18px;margin-bottom:20px;border:1px solid #c9d9f5;border-radius:12px;background:#edf3ff}
+.profile-toolbar p,.preview-status{font-size:.875rem;color:#164b9b}.preview-status{padding:14px 18px;background:#edf3ff;border-radius:10px;margin-bottom:20px}
+.app-bottom-nav button{font:inherit;border:0;background:transparent;color:var(--muted)}
+.workspace-menu{display:grid;gap:12px}.workspace-menu .btn{justify-content:flex-start}
+.compare-picker{border:1px solid var(--line);background:white;border-radius:12px;padding:16px 18px;margin-bottom:20px}
+.compare-picker summary,.plan-comparison summary{cursor:pointer;font-weight:650;min-height:24px}.compare-picker summary:focus-visible,.plan-comparison summary:focus-visible,.site-menu summary:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+.compare-picker .comparison-choices{margin:20px 0 0}.comparison-cue{font-size:.875rem;color:var(--muted);margin:0 0 12px}
+.compare-scroll{max-height:65vh;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;scroll-padding-top:120px;scroll-padding-left:150px}
+.school-comparison{border-collapse:separate;border-spacing:0;min-width:760px}
+.school-comparison thead th{position:sticky;top:0;z-index:3;box-shadow:0 1px 0 #dce3ee}
+.school-comparison tr>th:first-child{position:sticky;left:0;z-index:2;width:145px;min-width:145px;box-shadow:1px 0 0 #dce3ee}
+.school-comparison thead tr>th:first-child{z-index:4;background:#edf2fa}
+.school-comparison thead h2{font-size:1rem;margin:0 0 8px}.school-comparison td{background:white}
+.school-comparison caption{caption-side:bottom;text-align:left;font-size:.875rem}
+.school-comparison textarea{scroll-margin:130px 0 0 150px}
+.journey-summary .view-switch{margin:0}.journey-school-title>div{min-width:0}.journey-school-title h3{margin:10px 0 4px}.journey-school-title p{font-size:.875rem;color:var(--muted)}
+.journey-cards{margin-top:18px}.school-task{padding:14px 0 0;overflow-wrap:anywhere}.school-task strong{font-size:.94rem}.school-task p,.school-task small{font-size:.875rem;color:var(--muted);display:block;margin-top:5px}.school-task .overdue{color:#9b3030;font-weight:600}
+.journey-list{grid-template-columns:1fr}.journey-list .journey-column{min-height:0;padding:20px}
+.journey-list .journey-school{cursor:default;display:grid;grid-template-columns:minmax(0,1.2fr) 160px minmax(0,1.2fr);gap:16px;align-items:center;margin-bottom:10px;padding:18px}
+.journey-list .journey-school-title{display:flex;align-items:center;gap:12px}.journey-list .journey-school-title h3{margin:0 0 4px}
+.journey-list .journey-school .field{margin:0}.journey-list .school-task{padding:0}.journey-list .journey-actions,.journey-list .journey-note{grid-column:1/-1;margin:0}
+.journey-list .empty-stage .journey-cards{margin-top:8px}.journey-list .stage-empty{text-align:left;padding:0;border:0}
+.message-templates{display:flex;align-items:end;gap:12px;margin-bottom:18px}.message-templates .field{flex:1}
+.message-compose textarea{height:180px;min-height:140px}.message-compose .row{flex-wrap:wrap}.message-compose .row .btn{margin-left:auto}
+.message-compose p{font-size:.875rem}.message-templates .btn{white-space:nowrap}.message-thread .bubbles{min-height:120px;max-height:250px}
+.plan-audience{font-size:.875rem;color:var(--muted);margin-top:12px;min-height:66px}
+.plan-comparison{margin-top:24px;background:white;border:1px solid var(--line);border-radius:14px;padding:20px}
+.plan-comparison>p{font-size:.875rem;color:var(--muted);margin:16px 0}.plan-table-scroll{max-width:100%;overflow:auto;max-height:65vh}
+.plan-table-scroll table{width:100%;min-width:680px;border-collapse:separate;border-spacing:0;text-align:left;font-size:.875rem}
+.plan-table-scroll th,.plan-table-scroll td{padding:14px;border-bottom:1px solid var(--line);background:white;min-width:100px}
+.plan-table-scroll th:first-child{position:sticky;left:0;z-index:1;background:#f3f6fb;width:210px;min-width:160px}
+.plan-table-scroll thead th{position:sticky;top:0;z-index:2;background:#edf3ff}.plan-table-scroll thead th:first-child{z-index:3}
+.plan-table-scroll caption{text-align:left;padding:10px 0;color:var(--muted)}
+.site-menu{display:none}.site-menu summary{cursor:pointer;font-weight:650;list-style:none;padding:10px 13px;border:1px solid var(--line);border-radius:9px}.site-menu summary::-webkit-details-marker{display:none}
+.site-menu nav{position:absolute;right:18px;top:66px;display:flex;flex-direction:column;align-items:stretch!important;gap:0!important;width:210px;padding:10px;background:white;box-shadow:0 16px 40px #0c162930;border:1px solid var(--line);border-radius:12px}
+.site-menu nav a{padding:14px;border-radius:8px;font-size:1rem}.site-menu nav a:hover{background:#edf3ff}
+@media(max-width:1000px){.dashboard-focus{grid-template-columns:1fr}.journey-list .journey-school{grid-template-columns:minmax(0,1fr) 150px}.journey-list .school-task{grid-column:1/-1}}
+@media(max-width:800px){
+  .app-bottom-nav>a,.app-bottom-nav>button{display:flex;flex:1;min-width:0;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px 2px;font-size:.875rem;min-height:52px;border-radius:9px}
+  .app-bottom-nav>button.active{color:var(--brand);background:#e7efff;font-weight:750}
+  .site-menu{display:block}.site-nav>nav>a:not(.btn){display:none!important}
+  .site-nav .site-menu nav a{display:block!important}.site-nav>nav{margin-left:auto}
+  .profile-layout{grid-template-columns:1fr}.profile-card-column{order:2}.profile-layout>.stack{order:1}
+}
+@media(max-width:560px){
+  .dashboard-focus .move-step{grid-template-columns:24px minmax(0,1fr);gap:8px 12px}.dashboard-focus .move-step>a{grid-column:2;grid-row:auto;justify-self:start}
+  .athlete-summary{padding:14px;gap:10px}.athlete-summary .initial{width:36px;height:36px}.athlete-summary .text-btn{display:none}
+  .profile-toolbar{align-items:start;flex-direction:column;gap:10px}.profile-toolbar .btn{width:100%}
+  .compare-scroll{max-height:60vh;scroll-padding-left:110px}.school-comparison{min-width:730px}.school-comparison tr>th:first-child{width:110px;min-width:110px}
+  .school-comparison th,.school-comparison td{padding:12px}.school-comparison h2{font-size:.94rem}.school-comparison textarea{scroll-margin-left:115px}
+  .journey-list .journey-school{grid-template-columns:minmax(0,1fr);gap:12px;padding:16px}.journey-list .school-task{grid-column:1}.journey-list .journey-column{padding:14px}
+  .journey-list .journey-school-title .school-crest{display:none}.journey-list .journey-actions{gap:12px}.journey-summary .view-switch{width:auto}
+  .message-templates{flex-direction:column;align-items:stretch}.message-templates .btn{align-self:start}.message-compose textarea{font-size:1rem}
+  .plan-audience{min-height:0}.plan-comparison{padding:16px}.site-nav .brand{font-size:1.25rem;gap:7px}.site-nav .brand img{width:28px;height:28px}
+  .site-menu summary{font-size:.875rem;padding:10px}.app-bottom-nav{padding-inline:4px}
+}
+
 /* Cinematic landing page: transform-only motion and native scroll. */
 .landing .site-nav{position:sticky;top:0;z-index:20;max-width:none;height:76px;background:#fffffff0;backdrop-filter:blur(18px);border-bottom:1px solid #dbe2ee;padding-inline:max(28px,calc((100vw - 1224px)/2))}
 .landing .section{scroll-margin-top:90px}
