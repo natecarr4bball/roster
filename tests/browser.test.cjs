@@ -49,3 +49,20 @@ async function flow(browserType,mobile){
 test('desktop Chromium recruiting and regression flows',{timeout:120000},()=>flow(chromium,false));
 test('mobile WebKit recruiting and regression flows',{timeout:120000},()=>flow(webkit,true));
 test('Chromium service worker caches the full offline workspace',{timeout:60000},async()=>{const browser=await chromium.launch();try{const context=await browser.newContext();const p=await context.newPage();await p.goto(base+'#coach');await p.locator('h1').waitFor();await p.waitForFunction(()=>Boolean(navigator.serviceWorker.controller),null,{timeout:15000});await context.setOffline(true);await p.reload();await p.getByRole('heading',{name:'The recruiting room.'}).waitFor();await p.locator('.rw-tabs a[href="#coach-search"]').click();await p.locator('#rw-results .rw-recruit').first().waitFor();assert.equal(await p.locator('#rw-results .rw-recruit').count(),8);await context.close();}finally{await browser.close();}});
+
+
+test('keyboard skip link stays in the coach workspace and narrow layout does not overflow',{timeout:60000},async()=>{
+ const browser=await chromium.launch();try{const context=await browser.newContext({viewport:{width:320,height:700},serviceWorkers:'block'});const p=await context.newPage();await p.goto(base+'#coach-search');await p.getByRole('heading',{name:'Find the next fit.'}).waitFor();
+ await p.keyboard.press('Tab');assert.equal(await p.evaluate(()=>document.activeElement?.classList.contains('skip')),true);await p.keyboard.press('Enter');
+ assert.equal(await p.evaluate(()=>location.hash),'#coach-search');assert.equal(await p.evaluate(()=>document.activeElement?.id),'main');
+ assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth<=3));await context.close();
+ }finally{await browser.close();}
+});
+test('malformed local storage is recovered without third-party requests or script execution',{timeout:60000},async()=>{
+ const browser=await chromium.launch();try{const context=await browser.newContext({serviceWorkers:'block'});await context.addInitScript(()=>{if(!sessionStorage.getItem('seeded')){localStorage.setItem('roster-demo-v1',JSON.stringify({version:1,profile:{name:123,bio:'<img src=x onerror=alert(1)>'},plan:'Pro',saved:['great-lakes','great-lakes','bad'],messages:{'great-lakes':[null]},highlights:[null,{title:'unsafe',type:'link',url:'javascript:alert(1)'},{title:'External sample',type:'link',url:'https://www.youtube.com/watch?v=dQw4w9WgXcQ'}],workspace:{events:[{id:'1',title:'invalid date',date:'2027-02-30'}]}}));sessionStorage.setItem('seeded','yes');}});
+ const p=await context.newPage(),errors=[],external=[];p.on('pageerror',e=>errors.push(e.message));p.on('request',r=>{if(/^https?:/.test(r.url())&&!r.url().startsWith(base))external.push(r.url());});
+ await p.goto(base+'#profile');await p.locator('#main').waitFor();assert.equal(await p.locator('input[name="name"]').inputValue(),'Jordan Ellis');assert.equal(await p.locator('textarea[name="bio"]').inputValue(),'<img src=x onerror=alert(1)>');assert.equal(await p.getByText('unsafe',{exact:true}).count(),0);
+ await p.goto(base+'#messages');await p.locator('.message-thread').waitFor();await p.goto(base+'#calendar');await p.getByRole('heading',{name:'Keep your next step in sight.'}).waitFor();assert.equal(await p.getByText('invalid date',{exact:true}).count(),0);
+ assert.deepEqual(external,[]);assert.deepEqual(errors,[]);await context.close();
+ }finally{await browser.close();}
+});
