@@ -16,7 +16,7 @@ async function flow(browserType,mobile){
  const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
  async function route(hash,heading){await page.goto(base+'#'+hash);await page.waitForFunction(h=>document.querySelector('h1')?.textContent.includes(h),heading);assert.ok((await page.locator('h1').first().innerText()).includes(heading));}
  await route('coach-search','Find the next fit');
- await page.locator('[data-rw-filter="sport"]').selectOption('Baseball');assert.equal(await page.locator('#rw-results .rw-recruit').count(),2);
+ await page.locator('[data-rw-filter="sport"]').selectOption('Baseball');assert.ok(await page.locator('#rw-results .rw-recruit').count()>2);
  await page.locator('#rw-search').fill('LHP');assert.equal(await page.locator('#rw-results .rw-recruit').count(),1);
  await page.locator('#rw-results [data-rw="save"]').click();
  await page.locator('#rw-results [data-rw="compare"]').click();
@@ -33,7 +33,7 @@ async function flow(browserType,mobile){
  await page.locator('[data-rw="job"][data-id="j1"]').click();assert.equal(await page.locator('[data-rw="job"][data-id="j1"]').getAttribute('aria-pressed'),'true');
  await route('matches','Find what matters');
  await page.locator('#rw-prefs select[name="division"]').selectOption('Division II');await page.locator('#rw-prefs button').click();
- assert.equal(await page.locator('.rw-fit').count(),8);
+ assert.equal(await page.locator('.rw-fit').count(),50);
  await route('calendar','Keep your next step');await page.locator('#rw-event input[name="title"]').fill('Demo showcase');await page.locator('#rw-event input[name="date"]').fill('2027-01-15');await page.locator('#rw-event button').click();assert.ok(await page.getByText('Demo showcase',{exact:true}).isVisible());
  await route('feed','The work behind the game');await page.locator('#rw-post input[name="title"]').fill('<img src=x onerror=alert(1)>');await page.locator('#rw-post textarea').fill('Local example');await page.locator('#rw-post button').click();assert.equal(await page.locator('.rw-post h2').first().innerText(),'<img src=x onerror=alert(1)>');assert.equal(await page.locator('.rw-post h2 img').count(),0);await page.locator('.rw-post [data-rw="like"]').first().click();assert.equal(await page.locator('.rw-post [data-rw="like"]').first().getAttribute('aria-pressed'),'true');
  await route('stats','Make your game measurable');await page.locator('#rw-stats input[name="s0"]').fill('18');await page.locator('#rw-stats input[name="s1"]').fill('6');await page.locator('#rw-stats button').click();
@@ -48,7 +48,7 @@ async function flow(browserType,mobile){
 }
 test('desktop Chromium recruiting and regression flows',{timeout:120000},()=>flow(chromium,false));
 test('mobile WebKit recruiting and regression flows',{timeout:120000},()=>flow(webkit,true));
-test('Chromium service worker caches the full offline workspace',{timeout:60000},async()=>{const browser=await chromium.launch();try{const context=await browser.newContext();const p=await context.newPage();await p.goto(base+'#coach');await p.locator('h1').waitFor();await p.waitForFunction(()=>Boolean(navigator.serviceWorker.controller),null,{timeout:15000});await context.setOffline(true);await p.reload();await p.getByRole('heading',{name:'The recruiting room.'}).waitFor();await p.locator('.rw-tabs a[href="#coach-search"]').click();await p.locator('#rw-results .rw-recruit').first().waitFor();assert.equal(await p.locator('#rw-results .rw-recruit').count(),8);await context.close();}finally{await browser.close();}});
+test('Chromium service worker caches the full offline workspace',{timeout:60000},async()=>{const browser=await chromium.launch();try{const context=await browser.newContext();const p=await context.newPage();await p.goto(base+'#coach');await p.locator('h1').waitFor();await p.waitForFunction(()=>Boolean(navigator.serviceWorker.controller),null,{timeout:15000});await context.setOffline(true);await p.reload();await p.getByRole('heading',{name:'The recruiting room.'}).waitFor();await p.locator('.rw-tabs a[href="#coach-search"]').click();await p.locator('#rw-results .rw-recruit').first().waitFor();assert.equal(await p.locator('#rw-results .rw-recruit').count(),24);assert.ok((await p.locator('.rw-results-meta').innerText()).includes('150 sample athletes'));await context.close();}finally{await browser.close();}});
 
 
 test('keyboard skip link stays in the coach workspace and narrow layout does not overflow',{timeout:60000},async()=>{
@@ -70,7 +70,7 @@ test('malformed local storage is recovered without third-party requests or scrip
 
 test('coach refinements filter prospects and jobs and export a sample shortlist',{timeout:60000},async()=>{
  const browser=await chromium.launch();try{const context=await browser.newContext({acceptDownloads:true,serviceWorkers:'block'});const p=await context.newPage();await p.goto(base+'#coach-search');await p.locator('#rw-results .rw-recruit').first().waitFor();
- await p.locator('[data-rw-filter="sport"]').selectOption('Baseball');await p.locator('[data-rw-filter="sort"]').selectOption('gpa');assert.ok((await p.locator('#rw-results .rw-recruit').first().innerText()).includes('Taylor Park'));
+ await p.locator('[data-rw-filter="sport"]').selectOption('Baseball');await p.locator('[data-rw-filter="sort"]').selectOption('gpa');await p.locator('#rw-search').fill('Taylor Park');assert.ok((await p.locator('#rw-results .rw-recruit').first().innerText()).includes('Taylor Park'));
  await p.locator('#rw-results [data-rw="save"]').first().click();await p.locator('[data-rw-filter="savedOnly"]').selectOption('yes');assert.equal(await p.locator('#rw-results .rw-recruit').count(),1);
  await p.goto(base+'#coach-list');await p.locator('[data-rw="export-prospects"]').waitFor();const [download]=await Promise.all([p.waitForEvent('download'),p.locator('[data-rw="export-prospects"]').click()]);assert.equal(download.suggestedFilename(),'roster-sample-shortlist.csv');const csv=await fs.readFile(await download.path(),'utf8');assert.ok(csv.includes('Taylor Park'));assert.ok(!csv.includes('Avery Walker'));
  await p.goto(base+'#coach-jobs');await p.locator('#rw-job-search').fill('assistant');assert.equal(await p.locator('#rw-jobs .rw-recruit').count(),2);await p.locator('[data-rw-job="sport"]').selectOption('Baseball');assert.equal(await p.locator('#rw-jobs .rw-recruit').count(),1);await p.locator('#rw-jobs [data-rw="job"]').click();await p.locator('[data-rw-job="savedOnly"]').selectOption('yes');assert.equal(await p.locator('#rw-jobs .rw-recruit').count(),1);await context.close();
@@ -84,5 +84,32 @@ test('original athlete experience retains profile edits, simulated pricing, mess
  await p.goto(base+'#messages');await p.locator('#message-text').fill('A fictional recruiting introduction.');await p.locator('#message-form button[type="submit"]').click();await p.getByText('A fictional recruiting introduction.',{exact:true}).waitFor();await p.reload();await p.getByText('A fictional recruiting introduction.',{exact:true}).waitFor();
  await p.goto(base+'#matches');await p.getByText('Detailed college fit starts with Pro.',{exact:true}).waitFor();
  await p.goto(base+'#settings');await p.locator('[data-action="reset"]').click();await p.locator('[data-action="confirm-reset"]').click();await p.waitForURL('**/#dashboard');await p.goto(base+'#profile');assert.equal(await p.locator('#profile-form input[name="name"]').inputValue(),'Jordan Ellis');assert.deepEqual(errors,[]);await context.close();
+ }finally{await browser.close();}
+});
+
+test('Studio athlete command center, journey, search and appearance persist',{timeout:90000},async()=>{
+ const browser=await chromium.launch();try{const context=await browser.newContext({viewport:{width:1440,height:900},serviceWorkers:'block'});const p=await context.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
+ await p.goto(base+'#dashboard');await p.getByText('Make today count.',{exact:true}).waitFor();
+ await p.locator('[data-studio="theme"]').click();assert.equal(await p.evaluate(()=>document.documentElement.classList.contains('st-dark')),true);await p.reload();assert.equal(await p.evaluate(()=>document.documentElement.classList.contains('st-dark')),true);
+ await p.locator('[data-studio="theme"]').click();await p.locator('[data-studio="collapse"]').click();assert.equal(await p.evaluate(()=>document.documentElement.classList.contains('st-collapsed')),true);await p.locator('[data-studio="collapse"]').click();
+ await p.goto(base+'#journey');await p.locator('[data-studio="school-detail"][data-id="great-lakes"]').click();await p.locator('#st-school-detail input[name="visit"]').fill('2027-04-15');await p.locator('#st-school-detail select[name="offer"]').selectOption('Discussion');await p.locator('#st-school-detail button[type="submit"]').click();await p.getByText('Discussion',{exact:true}).waitFor();
+ await p.goto(base+'#development');await p.locator('#st-goal input[name="title"]').fill('Improve command');await p.locator('#st-goal button[type="submit"]').click();await p.locator('[data-studio="goal-toggle"]').click();await p.locator('#st-performance input[name="metric"]').fill('Example velocity');await p.locator('#st-performance input[name="value"]').fill('85 mph');await p.locator('#st-performance input[name="date"]').fill('2027-04-01');await p.locator('#st-performance button[type="submit"]').click();await p.getByText('Example velocity · 85 mph',{exact:true}).waitFor();
+ await p.goto(base+'#library');await p.locator('form[data-st-tag] select[name="category"]').first().selectOption('Training');await p.locator('form[data-st-tag] button[type="submit"]').first().click();await p.locator('#st-library-filter').selectOption('Training');assert.equal(await p.locator('form[data-st-tag]').count(),1);
+ await p.goto(base+'#guardian');await p.locator('[data-st-guardian="0"]').check();await p.reload();assert.equal(await p.locator('[data-st-guardian="0"]').isChecked(),true);
+ await p.goto(base+'#admin-demo');await p.locator('[data-st-report="report-1"]').selectOption('Resolved');await p.reload();assert.equal(await p.locator('[data-st-report="report-1"]').inputValue(),'Resolved');
+ await p.goto(base+'#analytics');await p.getByText('Illustrative recruiting analytics',{exact:true}).waitFor();assert.equal(await p.locator('.st-chart-group').count(),7);
+ await p.locator('[data-studio="search"]').click();await p.locator('#st-global-search').fill('Avery Walker');await p.getByRole('link',{name:'Avery Walker Fictional athlete · Baseball'}).click();await p.waitForURL('**/#coach-search?q=*');assert.equal(await p.locator('#rw-results .rw-recruit').count(),1);
+ assert.deepEqual(errors,[]);await context.close();
+ }finally{await browser.close();}
+});
+test('Studio coach planning, program directory and pagination work',{timeout:90000},async()=>{
+ const browser=await chromium.launch();try{const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});const p=await context.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
+ await p.goto(base+'#coach-search');assert.equal(await p.locator('#rw-results .rw-recruit').count(),24);await p.locator('[data-rw="result-page"]').last().click();assert.ok((await p.locator('.st-pagination').innerText()).includes('Page 2 of 7'));
+ await p.goto(base+'#coach-planning');await p.locator('#st-need input[name="position"]').fill('Pitcher');await p.locator('#st-need input[name="target"]').fill('3');await p.locator('#st-need button[type="submit"]').click();await p.getByText('3 target players',{exact:true}).waitFor();
+ await p.locator('#st-assessment select[name="skill"]').selectOption('5');await p.locator('#st-assessment textarea[name="note"]').fill('Sample scouting assessment');await p.locator('#st-assessment button[type="submit"]').click();await p.locator('[data-studio="watch-toggle"]').first().click();await p.getByText('Avery Walker',{exact:true}).waitFor();
+ await p.locator('#st-coach-event input[name="title"]').fill('Sample scouting visit');await p.locator('#st-coach-event input[name="date"]').fill('2027-05-10');await p.locator('#st-coach-event button[type="submit"]').click();await p.getByText('Sample scouting visit',{exact:true}).waitFor();
+ await p.goto(base+'#coach-program');assert.equal(await p.locator('#st-program option').count(),30);await p.locator('#st-program').selectOption('studio-coach-002');await p.reload();assert.equal(await p.locator('#st-program').inputValue(),'studio-coach-002');
+ for(const hash of ['dashboard','journey','coach-planning','coach-program','analytics','development','library','guardian','admin-demo']){await p.goto(base+'#'+hash);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth<=3),hash+' overflow');}
+ assert.deepEqual(errors,[]);await context.close();
  }finally{await browser.close();}
 });

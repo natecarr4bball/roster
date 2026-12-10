@@ -16,7 +16,8 @@ const schools=[
  {id:'summit',name:'Summit Hills University',initials:'SH',city:'Pittsburgh',state:'PA',division:'Division III',sports:['Basketball','Volleyball','Track & field'],size:'5,300 students',major:'Computer science, Health sciences',color:'#e9eef7',ink:'#263b5a',coach:'Coach Davis',fit:'A mid-size campus with science and technology courses.',note:'A city campus with plenty of room to build connections.'},
  {id:'westfield',name:'Westfield Lakes College',initials:'WL',city:'Kalamazoo',state:'MI',division:'NAIA',sports:['Soccer','Football','Volleyball'],size:'2,200 students',major:'Business, Education',color:'#edf0f5',ink:'#3d4b63',coach:'Coach Taylor',fit:'A small Michigan college with business courses.',note:'A small campus where athletes can get to know their classmates.'}
 ];
-const sports=['Soccer','Basketball','Baseball','Volleyball','Football','Track & field'];
+schools.push(...(globalThis.RosterStudioCore?.schools||[]));
+const sports=globalThis.RosterStudioCore?.sports||['Soccer','Basketball','Baseball','Volleyball','Football','Track & field'];
 const defaultState=()=>({version:1,profile:{name:'Jordan Ellis',sport:'Soccer',position:'Midfielder',year:'2028',school:'Westview High School',city:'Grand Rapids, MI',gpa:'3.7',major:'Business',bio:'I love competing with my team and learning something new at every practice. I am looking for a college where I can keep playing soccer and study business.'},plan:'Pro',billing:'monthly',saved:['great-lakes','northwood','cedar'],tasks:{profile:true,save:false,message:false,highlight:false},messages:{'great-lakes':[],'northwood':[]},highlights:[{title:'Midfield passing drill',type:'sample'}],review:null});
 let storageAvailable=true;
 // Recover safely from stale, malformed or manually edited local storage.
@@ -36,7 +37,7 @@ function normalizeDemoState(raw){
   const out={...d,profile:profile(raw.profile,d.profile),plan,billing:raw.billing==='annual'?'annual':'monthly',saved:Array.isArray(raw.saved)?list(raw.saved):d.saved,tasks:Object.fromEntries(Object.keys(d.tasks).map(k=>[k,typeof obj(raw.tasks)[k]==='boolean'?raw.tasks[k]:d.tasks[k]])),messages:raw.messages&&typeof raw.messages==='object'&&!Array.isArray(raw.messages)?messages:d.messages,highlights,
     review:typeof review.note==='string'?{schools:list(review.schools,5),note:str(review.note,600)}:null,
     reminder:typeof reminder.title==='string'?{title:str(reminder.title,120),date:date(reminder.date)}:null,
-    profileView:raw.profileView==='coach'?'coach':'athlete',compare:list(raw.compare,3),journey:bySchool(raw.journey,x=>str(x,35)),journeyTasks:bySchool(raw.journeyTasks,x=>({action:str(obj(x).action,120),due:date(obj(x).due),lastActivity:str(obj(x).lastActivity,35),activity:str(obj(x).activity,160)})),notes:bySchool(raw.notes,x=>str(x,400)),messageDrafts:bySchool(raw.messageDrafts,x=>str(x,1000)),featuredHighlight:str(raw.featuredHighlight,2200),workspace:obj(raw.workspace)};
+    profileView:raw.profileView==='coach'?'coach':'athlete',compare:list(raw.compare,3),journey:bySchool(raw.journey,x=>str(x,35)),journeyTasks:bySchool(raw.journeyTasks,x=>({action:str(obj(x).action,120),due:date(obj(x).due),lastActivity:str(obj(x).lastActivity,35),activity:str(obj(x).activity,160)})),notes:bySchool(raw.notes,x=>str(x,400)),messageDrafts:bySchool(raw.messageDrafts,x=>str(x,1000)),featuredHighlight:str(raw.featuredHighlight,2200),workspace:obj(raw.workspace),studio:globalThis.RosterStudioCore?.normalize(raw.studio)??obj(raw.studio)};
   if(raw.profileDraft&&typeof raw.profileDraft==='object'&&!Array.isArray(raw.profileDraft))out.profileDraft=profile(raw.profileDraft);
   return out;
 }

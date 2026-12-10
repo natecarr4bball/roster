@@ -49,6 +49,14 @@ The tests cover filtering, saved state, price preservation, parsing, code-size b
 - Keep this branch separate until reviewed. Preserve the existing main branch and GitHub Pages deployment.
 - Production work remains separate: authentication and role permissions, coach verification, moderation and age-appropriate privacy, consent, real database, audited video storage, payments, compliance and monitoring.
 
+### Roster Studio — expanded recruiting experience
+
+The original logo, editorial landing page, four plans and athlete workflows remain intact. Studio adds a command center, readiness checklist, priority actions, upcoming dates, college-fit recommendations, performance goals and records, a categorized highlight library, and local analytics with a separate fictional activity cohort. The journey board keeps its stage controls and drag-and-drop, with per-school visit details, illustrative offer status and a local timeline.
+
+The coach workspace adds position targets, depth charts, structured evaluations, a prospect watchlist, recruiting territories, a scouting calendar, and 30 fictional coach/program profiles. Global search, grouped/collapsible desktop navigation, an optional dark workspace, mobile controls and reduced-motion-aware styling are included. A guardian checklist and moderation queue are explicitly simulated; they do not grant permissions or collect consent.
+
+There are 150 fictional athletes across 15 sports, 50 fictional schools, 30 illustrative coach profiles, 25 fictional jobs, and 210 illustrative cohort activity records. Athlete discovery paginates results. New data, goals and planning actions are stored only on this device. No live accounts, real recruiting, payments, analytics tracking, moderation privileges or paid services are introduced.
+
 ### Coach workflow refinements
 
 Discover now supports sorting by name, GPA and graduation year, and filtering to shortlisted prospects. Jobs can be searched by title, institution or region and filtered by sport, employment type and saved status. The prospect board exports a CSV of fictional athlete details and stages only; private scouting notes and message drafts are excluded. All filters and downloads are local to the demo.
