@@ -1,8 +1,10 @@
-/* Versioned application shell. A complete new cache must install before it can replace the old one. */
+/* Roster: versioned release assets; online navigation prefers the latest deployed shell. */
 const PREFIX='roster-demo-'+encodeURIComponent(self.registration.scope)+'-';
-const CACHE=PREFIX+'v16-studio-search';
-const ASSETS=['./','./index.html','./styles.css','./app.js','./experience.js','./experience.css','./roster-logo.webp','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable.png','./showcase.js','./showcase.css','./BarlowCondensed-Bold.ttf','./athlete.webp','./highlight.webp','./campus-city.webp','./campus-lakeside.webp','./workspace-core.js','./workspace.js','./workspace.css','./studio-core.js','./studio.js','./studio.css'];
-const SCOPE=new URL(self.registration.scope);
+const RELEASE='17';
+const CACHE=PREFIX+'v17-mobile';
+const CODE=['styles.css','app.js','experience.js','experience.css','showcase.js','showcase.css','workspace-core.js','workspace.js','workspace.css','studio-core.js','studio.js','studio.css'];
+const ASSETS=['./','./index.html','./roster-logo.webp','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable.png','./BarlowCondensed-Bold.ttf','./athlete.webp','./highlight.webp','./campus-city.webp','./campus-lakeside.webp',...CODE.map(p=>'./'+p+'?v='+RELEASE)];
+const SCOPE=new URL(self.registration.scope),shellURL=new URL('./index.html',SCOPE);
 const assetURLs=new Set(ASSETS.map(p=>new URL(p,SCOPE).href));
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(ASSETS.map(p=>new Request(new URL(p,SCOPE),{cache:'reload'})));await self.skipWaiting();})());
@@ -10,12 +12,16 @@ self.addEventListener('install',event=>{
 self.addEventListener('activate',event=>{
   event.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(k=>k!==CACHE&&(k.startsWith(PREFIX)||k==='roster-demo-v8-editorial')).map(k=>caches.delete(k)));await self.clients.claim();})());
 });
+async function navigation(req){
+  // Don't cache a newer online shell into an older release's cache. A full release must install first.
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),4500);
+  try{const response=await fetch(req,{cache:'no-cache',signal:controller.signal});if(response.ok)return response;}catch{}finally{clearTimeout(timer);}
+  const cache=await caches.open(CACHE);return (await cache.match(shellURL))||Response.error();
+}
 self.addEventListener('fetch',event=>{
   const req=event.request,u=new URL(req.url);
   if(req.method!=='GET'||u.origin!==SCOPE.origin||!u.pathname.startsWith(SCOPE.pathname))return;
-  if(req.mode==='navigate'){
-    event.respondWith((async()=>{const cache=await caches.open(CACHE);const shell=await cache.match(new URL('./index.html',SCOPE));return shell||fetch(req);})());return;
-  }
+  if(req.mode==='navigate'&&(u.pathname===SCOPE.pathname||u.pathname===shellURL.pathname)){event.respondWith(navigation(req));return;}
   if(!assetURLs.has(u.href))return;
-  event.respondWith((async()=>{const cache=await caches.open(CACHE);const hit=await cache.match(req);if(hit)return hit;return fetch(req);})());
+  event.respondWith((async()=>{const cache=await caches.open(CACHE);const hit=await cache.match(req);return hit||fetch(req);})());
 });

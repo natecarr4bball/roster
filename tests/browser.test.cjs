@@ -113,3 +113,24 @@ test('Studio coach planning, program directory and pagination work',{timeout:900
  assert.deepEqual(errors,[]);await context.close();
  }finally{await browser.close();}
 });
+
+test('phone menus expose all new athlete and coach tools on mobile WebKit',{timeout:120000},async()=>{
+ const browser=await webkit.launch();try{const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});const p=await context.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
+ await p.goto(base+'#home');await p.locator('.st-mobile-launch a[href="#dashboard"]').click();await p.locator('.st-mobile-shortcuts').waitFor();assert.equal(await p.locator('meta[name="roster-release"]').getAttribute('content'),'17');
+ for(const hash of ['analytics','development','library','calendar','guardian','admin-demo','coach','coach-planning','coach-program','coach-team','coach-jobs','coach-compare','dashboard']){
+   await p.locator('.st-mobile-nav [data-studio="mobile-menu"]').click();await p.locator('#modal .st-mobile-menu a[href="#'+hash+'"]').click();await p.waitForURL(url=>url.hash==='#'+hash);await p.locator('.st-release-note').waitFor();assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth<=3),hash+' overflow');
+ }
+ await p.locator('.st-mobile-nav [data-studio="mobile-menu"]').click();await p.locator('#modal [data-studio="theme"]').click();assert.equal(await p.evaluate(()=>document.documentElement.classList.contains('st-dark')),true);
+ await p.locator('.st-mobile-nav [data-studio="mobile-menu"]').click();await p.locator('#modal [data-studio="refresh-demo"]').click();await p.locator('.st-mobile-shortcuts').waitFor();assert.equal(await p.evaluate(()=>document.documentElement.classList.contains('st-dark')),true);
+ assert.deepEqual(errors,[]);await context.close();
+ }finally{await browser.close();}
+});
+test('online phone refresh bypasses a stale cached shell and offline version still works',{timeout:60000},async()=>{
+ const browser=await chromium.launch();try{const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});const p=await context.newPage();
+ await p.goto(base+'#dashboard');await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
+ const original=await p.evaluate(async()=>{const name=(await caches.keys()).find(k=>k.endsWith('v17-mobile'));const c=await caches.open(name),key=new URL('index.html',location.href);const response=await c.match(key);const html=await response.text();await c.put(key,new Response('<html><body>Old cache</body></html>',{headers:{'Content-Type':'text/html'}}));return {name,html};});
+ await p.reload();await p.locator('.st-mobile-shortcuts').waitFor();assert.equal(await p.locator('meta[name="roster-release"]').getAttribute('content'),'17');
+ await p.evaluate(async({name,html})=>{const c=await caches.open(name);await c.put(new URL('index.html',location.href),new Response(html,{headers:{'Content-Type':'text/html'}}));},original);
+ await context.setOffline(true);await p.reload();await p.locator('.st-mobile-nav [data-studio="mobile-menu"]').click();await p.locator('#modal .st-menu-link[href="#coach-planning"]').click();await p.getByRole('heading',{name:'Build the next roster.'}).waitFor();await context.close();
+ }finally{await browser.close();}
+});

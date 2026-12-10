@@ -154,10 +154,44 @@
    return hits.length?hits.map(x=>'<a class="st-search-result" href="#'+e(x.route)+'"><strong>'+e(x.name)+'</strong><span>'+e(x.type)+'</span></a>').join(''):empty('No matching pages or fictional records.');
  }
  function openSearch(){modal('Search Roster','<label class="field">Search pages, athletes and colleges<input id="st-global-search" type="search" placeholder="Search the workspace..." autocomplete="off"></label><div id="st-search-results">'+searchResults('')+'</div>');q('#st-global-search')?.focus();}
+ const mobileGroups=[
+   ['Athlete workspace',[['dashboard','Home','grid'],['profile','Profile','user'],['colleges','Find colleges','cap'],['compare','Compare colleges','grid'],['journey','Recruiting journey','clock'],['messages','Message drafts','message'],['tools','All recruiting tools','grid']]],
+   ['Athlete tools',[['matches','College fit','cap'],['calendar','Calendar','clock'],['analytics','Analytics','grid'],['development','Development tracker','edit'],['stats','Sport statistics','edit'],['library','Highlight library','play'],['feed','Highlights feed','play'],['resume','Recruiting résumé','user'],['activity','Activity center','message']]],
+   ['Coach workspace',[['coach','Coach dashboard','grid'],['coach-search','Find athletes','search'],['coach-list','Prospect board','bookmark'],['coach-compare','Compare prospects','grid'],['coach-team','Team roster','user'],['coach-planning','Planning & evaluations','clock'],['coach-program','Coach directory','cap'],['coach-jobs','Coaching jobs','cap']]],
+   ['Account & safety',[['plans','Membership plans','star'],['guardian','Guardian preview','shield'],['admin-demo','Moderation preview','shield'],['settings','Settings','settings'],['home','Public website','globe']]]
+ ];
+ const release=()=>document.querySelector('meta[name="roster-release"]')?.content||'17';
+ function menuLink(r,t,i){return '<a class="st-menu-link" href="#'+e(r)+'"'+(currentRoute()===r?' aria-current="page"':'')+'>'+icon(i,19)+'<span>'+e(t)+'</span></a>';}
+ function mobileMenu(){
+   const s=S(),coach=currentRoute().startsWith('coach');
+   const groups=coach?[mobileGroups[2],mobileGroups[0],mobileGroups[1],mobileGroups[3]]:mobileGroups;
+   modal('Explore Roster','<div class="st-mobile-menu"><div class="st-menu-intro"><div><strong>Roster Studio · v'+e(release())+'</strong><p>Every athlete and coach tool, in one place.</p></div><span class="st-pill">Full demo</span></div><div class="st-menu-actions">'+button('search','Search Roster')+button('theme',s.theme==='dark'?'Light mode':'Dark mode')+button('refresh-demo','Refresh demo')+'</div>'+groups.map(([title,items])=>'<section class="st-menu-group"><h3>'+e(title)+'</h3><div class="st-menu-grid">'+items.map(([r,t,i])=>menuLink(r,t,i)).join('')+'</div></section>').join('')+disclaimer('All records are fictional. Refreshing does not erase local demo data.')+'</div>');
+ }
+ function enhanceMobile(route,app){
+   if(!app){
+     const landing=q('.landing'),header=landing?.querySelector('header');
+     if(header&&!landing.querySelector('.st-mobile-launch'))header.insertAdjacentHTML('afterend','<div class="st-mobile-launch"><span class="st-kicker">ROSTER STUDIO · V'+e(release())+'</span><div><a class="btn" href="#dashboard">Athlete demo '+icon('arrow',17)+'</a><a class="btn light" href="#coach">Coach demo '+icon('arrow',17)+'</a></div></div>');
+     return;
+   }
+   const nav=q('.app-bottom-nav'),coach=route.startsWith('coach');
+   if(nav&&!nav.classList.contains('st-mobile-nav')){
+     nav.classList.add('st-mobile-nav');
+     const items=coach?[['coach','Home','grid'],['coach-search','Find','search'],['coach-list','Saved','bookmark'],['coach-planning','Plan','clock']]:[['dashboard','Home','grid'],['colleges','Colleges','cap'],['journey','Journey','clock'],['messages','Messages','message']];
+     const active=items.some(x=>x[0]===route);
+     nav.innerHTML=items.map(([r,t,i])=>'<a href="#'+r+'"'+(route===r?' class="active" aria-current="page"':'')+'>'+icon(i,22)+'<span>'+t+'</span></a>').join('')+'<button type="button" data-studio="mobile-menu" aria-haspopup="dialog" aria-label="Open all Roster tools" class="'+(!active?'active':'')+'">'+icon('grid',22)+'<span>Menu</span></button>';
+   }
+   if((route==='dashboard'||route==='coach')&&!q('.st-mobile-shortcuts')){
+     const main=q('#main'),items=coach?[['coach-planning','Planning','clock'],['coach-program','Programs','cap'],['coach-team','Team','user'],['coach-jobs','Jobs','cap']]:[['analytics','Analytics','grid'],['development','Development','edit'],['library','Highlights','play'],['calendar','Calendar','clock']];
+     main?.insertAdjacentHTML('afterbegin','<section class="st-mobile-shortcuts" aria-label="Quick access to new tools"><div class="st-shortcut-title"><strong>Roster Studio</strong><span>v'+e(release())+' · Full demo</span></div><div class="st-shortcut-grid">'+items.map(([r,t,i])=>menuLink(r,t,i)).join('')+'</div><button type="button" class="btn light st-mobile-all" data-studio="mobile-menu">See all athlete & coach tools '+icon('arrow',17)+'</button></section>');
+   }
+   const main=q('#main');
+   if(main&&!main.querySelector('.st-release-note'))main.insertAdjacentHTML('beforeend','<p class="st-release-note">Roster Studio · Mobile & desktop release v'+e(release())+' · Local demo</p>');
+ }
  function enhance(){
    const route=currentRoute(),s=S(),app=q('.app-shell');
    document.documentElement.classList.toggle('st-dark',!!app&&s.theme==='dark');
    document.documentElement.classList.toggle('st-collapsed',!!app&&s.collapsed);
+   enhanceMobile(route,app);
    if(!app)return;
    const top=q('.app-topbar');if(top&&!top.querySelector('.st-top-actions')){
      const div=document.createElement('div');div.className='st-top-actions';
@@ -168,6 +202,7 @@
      const groups=route.startsWith('coach')?[['RECRUITING',['coach','coach-search','coach-list','coach-compare']],['PROGRAM',['coach-team','coach-planning','coach-program','coach-jobs']]]:[['WORKSPACE',['dashboard','profile','tools']],['RECRUITING',['colleges','journey','messages']],['ACCOUNT',['plans','settings']]];
      const anchors=all('.sidebar .side-links > a');for(const [label,ids] of groups){const found=ids.map(id=>anchors.find(a=>a.getAttribute('href')==='#'+id)).filter(Boolean);if(!found.length)continue;const span=document.createElement('span');span.className='st-nav-label';span.textContent=label;nav.append(span,...found);}
    }
+   if(route==='settings'&&!q('.st-release-settings')){q('#main')?.insertAdjacentHTML('beforeend','<section class="panel st-panel st-release-settings"><div class="panel-header"><h2>Roster version</h2></div><div class="panel-content"><p>Studio v'+e(release())+' · The same release on phone and desktop.</p>'+button('refresh-demo','Refresh demo')+disclaimer('Refresh without clearing saved local data.')+'</div></section>');}
    if(route==='dashboard'&&!q('.st-dashboard')){const main=q('#main'),anchor=main?.querySelector('.dashboard-focus');if(anchor)anchor.insertAdjacentHTML('beforebegin',dashboard());else main?.insertAdjacentHTML('afterbegin',dashboard());}
    if(route==='journey'&&can('starter')&&!q('.st-journey-summary')){const summary=q('.journey-summary');summary?.insertAdjacentHTML('beforebegin','<div class="st-journey-summary">'+metrics([['Saved programs',state.saved.length,'Fictional schools'],['Contacted or further',state.saved.filter(id=>state.journey[id]!=='Interested').length,'Local progress'],['Visits planned',state.saved.filter(id=>s.schoolDetails[id]?.visit).length,'Not booked'],['Offer discussions',state.saved.filter(id=>s.schoolDetails[id]?.offer&&s.schoolDetails[id].offer!=='None').length,'Illustrative only']])+'</div>');}
  }
@@ -178,9 +213,11 @@
    oldRender(preserve);enhance();
  };
  document.addEventListener('click',ev=>{
-   const result=ev.target.closest('a.st-search-result');if(result&&result.getAttribute('href')===location.hash){ev.preventDefault();closeModal();render();return;}
+   const result=ev.target.closest('a.st-search-result, #modal a.st-menu-link');if(result&&result.getAttribute('href')===location.hash){ev.preventDefault();closeModal();render();return;}
    const b=ev.target.closest('[data-studio]');if(!b){if(ev.target.closest('[data-action="app-menu"]')){const m=q('#modal-content .workspace-menu');if(m&&!m.querySelector('.st-more'))m.insertAdjacentHTML('beforeend','<div class="st-more">'+link('analytics','Analytics')+link('development','Development')+link('library','Highlight library')+link('guardian','Guardian preview')+link('admin-demo','Moderation preview')+button('search','Search Roster')+button('theme','Toggle appearance')+'</div>');}return;}
    const a=b.dataset.studio,id=b.dataset.id,s=S();
+   if(a==='mobile-menu'){mobileMenu();return;}
+   if(a==='refresh-demo'){location.reload();return;}
    if(a==='search'){openSearch();return;}
    if(a==='theme'){s.theme=s.theme==='dark'?'light':'dark';if(q('#modal')?.open)closeModal();commit('Appearance updated.');return;}
    if(a==='collapse'){s.collapsed=!s.collapsed;commit('Sidebar updated.');return;}

@@ -57,6 +57,10 @@ The coach workspace adds position targets, depth charts, structured evaluations,
 
 There are 150 fictional athletes across 15 sports, 50 fictional schools, 30 illustrative coach profiles, 25 fictional jobs, and 210 illustrative cohort activity records. Athlete discovery paginates results. New data, goals and planning actions are stored only on this device. No live accounts, real recruiting, payments, analytics tracking, moderation privileges or paid services are introduced.
 
+### Mobile release v17
+
+The phone and desktop use the same release. The mobile bottom navigation has a full Menu with every athlete and coach page, direct launch links, quick access to new tools, theme controls and Refresh demo. Online reloads prefer the current deployed HTML; JavaScript and CSS use a release-specific version, and a complete offline snapshot remains available. If an older installed version still appears, reload twice or close and reopen the browser or installed app. Refreshing does not delete browser-local data.
+
 ### Coach workflow refinements
 
 Discover now supports sorting by name, GPA and graduation year, and filtering to shortlisted prospects. Jobs can be searched by title, institution or region and filtered by sport, employment type and saved status. The prospect board exports a CSV of fictional athlete details and stages only; private scouting notes and message drafts are excluded. All filters and downloads are local to the demo.

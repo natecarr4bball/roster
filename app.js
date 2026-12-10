@@ -143,4 +143,12 @@ window.addEventListener('appinstalled',()=>{installPrompt=null;toast('Roster ins
 $('#modal').addEventListener('click',event=>{if(event.target===$('#modal')){const r=$('#modal').getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)closeModal();}});
 document.querySelector('.skip').addEventListener('click',event=>{event.preventDefault();const main=$('#main');main.tabIndex=-1;main.focus();});
 // experience.js renders after all screens and handlers are ready.
-if('serviceWorker' in navigator&&['https:','http:'].includes(location.protocol)){navigator.serviceWorker.register('./sw.js').catch(()=>{/* Demo remains usable without offline support. */});}
+if('serviceWorker' in navigator&&['https:','http:'].includes(location.protocol)){
+  let previousController=navigator.serviceWorker.controller,lastUpdate=0;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    const next=navigator.serviceWorker.controller;if(previousController&&next&&next!==previousController)toast('New Roster version available. Use Menu → Refresh demo.');
+    previousController=next;
+  });
+  const checkUpdate=async()=>{if(Date.now()-lastUpdate<60000)return;lastUpdate=Date.now();try{const r=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});await r.update();}catch{/* Online demo remains usable without a worker. */}};
+  checkUpdate();window.addEventListener('pageshow',checkUpdate);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate();});
+}
