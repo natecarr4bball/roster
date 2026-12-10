@@ -49,6 +49,10 @@ The tests cover filtering, saved state, price preservation, parsing, code-size b
 - Keep this branch separate until reviewed. Preserve the existing main branch and GitHub Pages deployment.
 - Production work remains separate: authentication and role permissions, coach verification, moderation and age-appropriate privacy, consent, real database, audited video storage, payments, compliance and monitoring.
 
+### Coach workflow refinements
+
+Discover now supports sorting by name, GPA and graduation year, and filtering to shortlisted prospects. Jobs can be searched by title, institution or region and filtered by sport, employment type and saved status. The prospect board exports a CSV of fictional athlete details and stages only; private scouting notes and message drafts are excluded. All filters and downloads are local to the demo.
+
 ### Security and accessibility safeguards
 
 The static demo validates and bounds stored profile data, school IDs, message drafts, video links, and calendar dates. It recovers from malformed local storage. A restrictive meta Content Security Policy limits executable resources and frames; external video playback is opt-in through the highlight player, without fetching provider thumbnails in the background. Inline styles are retained for the original design. This is defense in depth for a local demo, not server-side authentication or an audited production security boundary. Keyboard skip navigation focuses the current main content without changing the route.
