@@ -1,5 +1,5 @@
 /* Roster recruiting workspace — uses the existing blue, navy and condensed display typography. */
-.rw-main{--rw-blue:#2166f5;--rw-night:#0a101c;--rw-border:#dce3ee;--rw-muted:#526178;--rw-bg:#f2f5fa;min-width:0}
+:root{--rw-blue:#2166f5;--rw-night:#0a101c;--rw-border:#dce3ee;--rw-muted:#526178;--rw-bg:#f2f5fa}.rw-main{min-width:0}
 .rw-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin:12px 0 22px}
 .rw-heading h1{font-size:clamp(2.6rem,4.3vw,4.5rem);line-height:.98;margin:8px 0 12px;max-width:850px}
 .rw-heading p{color:var(--rw-muted);max-width:68ch}
