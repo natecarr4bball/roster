@@ -39,3 +39,8 @@ test('workspace rejects impossible dates, duplicate IDs and collisions with fict
   assert.deepEqual(w.events.map(x=>x.title),['valid']);assert.deepEqual(w.feed.map(x=>x.title),['valid']);assert.equal(w.seen,1);
 });
 test('entrypoint restricts scripts, external frames and active content',()=>{const h=read('index.html');assert.ok(h.includes("script-src 'self'"));assert.ok(h.includes("object-src 'none'"));assert.ok(h.includes("frame-src https://www.youtube-nocookie.com https://player.vimeo.com"));assert.ok(h.includes("form-action 'self'"));assert.ok(!h.includes("script-src 'self' 'unsafe-inline'"));});
+
+
+test('coach search sorts filtered results and supports shortlist-only discovery',()=>{assert.deepEqual(core.filterRecruits({sport:'Baseball',sort:'gpa'}).map(x=>x.id),['park','walker']);assert.deepEqual(core.filterRecruits({savedOnly:true,saved:['walker','ellis'],sort:'name'}).map(x=>x.id),['walker','ellis']);});
+test('job search combines employment, sport and saved filters',()=>{assert.deepEqual(core.filterJobs({q:'assistant',type:'Part-time'}).map(x=>x.id),['j1','j4']);assert.deepEqual(core.filterJobs({sport:'Baseball',savedOnly:true,saved:[]}),[]);assert.deepEqual(core.filterJobs({savedOnly:true,saved:['j2']}).map(x=>x.id),['j2']);});
+test('prospect CSV exports only fictional fields and validated stages',()=>{const csv=core.prospectCsv(['walker'],{walker:'Visit planned'});assert.ok(csv.includes('"Avery Walker","Baseball","LHP","2027","Troy","MI","3.5","Visit planned"'));assert.ok(!csv.includes('Jordan Ellis'));assert.ok(!csv.includes('Scouting note'));assert.ok(!csv.includes('Message draft'));assert.ok(core.prospectCsv(['walker'],{walker:'=HYPERLINK("bad")'}).includes('"Shortlisted"'));});
