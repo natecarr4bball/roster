@@ -23,3 +23,19 @@ test('manifest preserves standalone install and icons',()=>{const m=JSON.parse(r
 test('new interface has guarded routes and escaped user text',()=>{const s=read('workspace.js');assert.ok(s.includes('Object.hasOwn(pages,route)'));assert.ok(s.includes('esc(resumeText())'));assert.ok(s.includes('esc(p.title)'));assert.ok(s.includes('esc(p.body)'));assert.ok(s.includes('esc(w.notes[r.id])'));});
 
 test('uncompressed JS and CSS stay below a 350 KB classroom-demo budget',()=>{const names=['app.js','experience.js','showcase.js','workspace-core.js','workspace.js','styles.css','experience.css','showcase.css','workspace.css'];const bytes=names.reduce((n,f)=>n+fs.statSync(path.join(root,f)).size,0);console.log('JS + CSS bytes:',bytes);assert.ok(bytes<350000);});
+
+
+test('local storage migration retains valid fields and rejects malformed records',()=>{
+  const bootstrap=read('app.js').split('let state=readState()')[0];
+  const ctx=vm.createContext({URL});
+  const normalize=new vm.Script(bootstrap+'\nnormalizeDemoState').runInContext(ctx);
+  const s=normalize({version:1,plan:'Pro',billing:'annual',profile:{name:42,sport:'Baseball',photo:'data:image/svg+xml;base64,AAAA',jersey:'14'},saved:['great-lakes','great-lakes','invalid'],messages:{'great-lakes':[null,{text:'valid'}],'unknown':[{text:'ignored'}]},highlights:[null,{title:'bad',type:'link',url:'javascript:alert(1)'},{title:'credential',type:'link',url:'https://a:b@example.com'},{title:'valid',type:'link',url:'https://example.com/video.mp4'}],journeyTasks:{'great-lakes':{action:'Visit',due:'2027-02-30'}},review:{schools:['great-lakes','invalid'],note:'Sample question'},workspace:{saved:['walker']}});
+  assert.equal(s.profile.name,'Jordan Ellis');assert.equal(s.profile.sport,'Baseball');assert.equal(s.profile.photo,'');assert.equal(s.profile.jersey,'14');
+  assert.equal(JSON.stringify(s.saved),'["great-lakes"]');assert.equal(s.messages['great-lakes'].length,1);assert.equal(s.messages['great-lakes'][0].text,'valid');assert.equal(s.highlights.length,1);assert.equal(s.highlights[0].title,'valid');
+  assert.equal(s.journeyTasks['great-lakes'].due,'');assert.equal(s.review.schools.length,1);assert.equal(s.workspace.saved[0],'walker');assert.equal(s.billing,'annual');
+});
+test('workspace rejects impossible dates, duplicate IDs and collisions with fictional posts',()=>{
+  const w=core.normalize({events:[{id:'1',title:'bad',date:'2027-02-29'},{id:'2',title:'valid',date:'2028-02-29'},{id:'2',title:'duplicate',date:'2028-03-01'}],feed:[{id:'p1',title:'collision'},{id:'x',title:'valid'},{id:'x',title:'duplicate'},{id:'',title:'empty ID'}],activity:[{text:'One'}],seen:29});
+  assert.deepEqual(w.events.map(x=>x.title),['valid']);assert.deepEqual(w.feed.map(x=>x.title),['valid']);assert.equal(w.seen,1);
+});
+test('entrypoint restricts scripts, external frames and active content',()=>{const h=read('index.html');assert.ok(h.includes("script-src 'self'"));assert.ok(h.includes("object-src 'none'"));assert.ok(h.includes("frame-src https://www.youtube-nocookie.com https://player.vimeo.com"));assert.ok(h.includes("form-action 'self'"));assert.ok(!h.includes("script-src 'self' 'unsafe-inline'"));});
