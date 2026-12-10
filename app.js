@@ -28,8 +28,8 @@ function normalizeDemoState(raw){
   const bySchool=(v,fn)=>Object.fromEntries(Object.entries(obj(v)).filter(([id])=>ids.has(id)).map(([id,x])=>[id,fn(x)]));
   const date=v=>{const s=str(v,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return '';const x=new Date(s+'T12:00:00Z');return !Number.isNaN(x.getTime())&&x.toISOString().slice(0,10)===s?s:'';};
   const lengths={name:60,sport:40,position:70,year:4,school:120,city:120,gpa:10,major:120,bio:1000,jersey:3,statLine:100};
-  const profile=(v,base={})=>{const x=obj(v),p={...base};for(const [k,max] of Object.entries(lengths))if(typeof x[k]==='string')p[k]=str(x[k],max);if(Object.hasOwn(x,'photo'))p.photo=typeof x.photo==='string'&&x.photo.length<=1000000&&/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(x.photo)?x.photo:'';return p;};
-  const plan=Object.hasOwn(plans,raw.plan)?raw.plan:d.plan;
+  const profile=(v,base={})=>{const x=obj(v),p={...base};for(const [k,max] of Object.entries(lengths))if(typeof x[k]==='string'&&(k!=='sport'||sports.includes(x[k])))p[k]=str(x[k],max);if(Object.hasOwn(x,'photo'))p.photo=typeof x.photo==='string'&&x.photo.length<=1000000&&/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(x.photo)?x.photo:'';return p;};
+  const plan=typeof raw.plan==='string'&&Object.hasOwn(plans,raw.plan)?raw.plan:d.plan;
   const highlights=Array.isArray(raw.highlights)?raw.highlights.slice(0,25).flatMap(h=>{if(!h||typeof h.title!=='string')return [];const title=str(h.title,80);if(h.type==='sample')return [{title,type:'sample'}];if(h.type!=='link'||typeof h.url!=='string'||h.url.length>2048)return [];try{const u=new URL(h.url);return u.protocol==='https:'&&!u.username&&!u.password?[{title,type:'link',url:u.href}]:[];}catch{return [];}}):d.highlights;
   const messages=bySchool(raw.messages,x=>Array.isArray(x)?x.slice(-100).flatMap(m=>m&&typeof m.text==='string'?[{text:str(m.text,1000)}]:[]):[]);
   const review=obj(raw.review),reminder=obj(raw.reminder);
@@ -41,7 +41,7 @@ function normalizeDemoState(raw){
   return out;
 }
 function readState(){try{const value=localStorage.getItem('roster-demo-v1');if(!value)return defaultState();try{return normalizeDemoState(JSON.parse(value));}catch{return defaultState();}}catch{storageAvailable=false;return defaultState();}}
-let state=readState(),billing='monthly',filters={q:'',sport:'',division:'',saved:false},activeConversation='great-lakes',installPrompt=null,toastTimer;
+let state=readState(),billing=state.billing,filters={q:'',sport:'',division:'',saved:false},activeConversation='great-lakes',installPrompt=null,toastTimer;
 const initials=name=>name.split(/\s+/).filter(Boolean).slice(0,2).map(s=>s[0]).join('').toUpperCase();
 const can=feature=>feature==='pro'?['Pro','Elite'].includes(state.plan):state.plan!=='Free';
 function persist(){try{localStorage.setItem('roster-demo-v1',JSON.stringify(state));storageAvailable=true;}catch{storageAvailable=false;toast('Browser storage is unavailable. Changes will last for this visit only.');}}
