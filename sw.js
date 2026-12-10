@@ -1,8 +1,21 @@
-const CACHE='roster-demo-v8-editorial';
-const ASSETS=['./','./index.html','./styles.css','./app.js','./experience.js','./experience.css','./roster-logo.png','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable.png','./showcase.js','./showcase.css','./BarlowCondensed-Bold.ttf','./athlete.png','./highlight.png','./campus-city.png','./campus-lakeside.png'];
-self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)));self.skipWaiting();});
-self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('roster-demo-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
+/* Versioned application shell. A complete new cache must install before it can replace the old one. */
+const PREFIX='roster-demo-'+encodeURIComponent(self.registration.scope)+'-';
+const CACHE=PREFIX+'v9-workspace';
+const ASSETS=['./','./index.html','./styles.css','./app.js','./experience.js','./experience.css','./roster-logo.png','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable.png','./showcase.js','./showcase.css','./BarlowCondensed-Bold.ttf','./athlete.png','./highlight.png','./campus-city.png','./campus-lakeside.png','./workspace-core.js','./workspace.js','./workspace.css'];
+const SCOPE=new URL(self.registration.scope);
+const assetURLs=new Set(ASSETS.map(p=>new URL(p,SCOPE).href));
+self.addEventListener('install',event=>{
+  event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(ASSETS.map(p=>new Request(new URL(p,SCOPE),{cache:'reload'})));await self.skipWaiting();})());
+});
+self.addEventListener('activate',event=>{
+  event.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(k=>k!==CACHE&&(k.startsWith(PREFIX)||k==='roster-demo-v8-editorial')).map(k=>caches.delete(k)));await self.clients.claim();})());
+});
 self.addEventListener('fetch',event=>{
-  if(event.request.method!=='GET'||new URL(event.request.url).origin!==self.location.origin)return;
-  event.respondWith(fetch(event.request).then(response=>{if(response.ok){const clone=response.clone();caches.open(CACHE).then(cache=>cache.put(event.request,clone));}return response;}).catch(()=>caches.match(event.request).then(cached=>cached||(event.request.mode==='navigate'?caches.match('./index.html'):Response.error()))));
+  const req=event.request,u=new URL(req.url);
+  if(req.method!=='GET'||u.origin!==SCOPE.origin||!u.pathname.startsWith(SCOPE.pathname))return;
+  if(req.mode==='navigate'){
+    event.respondWith((async()=>{const cache=await caches.open(CACHE);const shell=await cache.match(new URL('./index.html',SCOPE));return shell||fetch(req);})());return;
+  }
+  if(!assetURLs.has(u.href))return;
+  event.respondWith((async()=>{const cache=await caches.open(CACHE);const hit=await cache.match(req);if(hit)return hit;return fetch(req);})());
 });
