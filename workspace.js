@@ -79,7 +79,7 @@
     return header('ROSTER FEED','The work behind the game.','Sample updates from fictional athletes. Posts and reactions stay on this device.')+tabs(athleteTabs,'feed')+panel('Share a local update',`<form id="rw-post" class="rw-stack"><label class="field">Headline<input name="title" required maxlength="90" placeholder="Season update"></label><label class="field">Update<textarea name="body" maxlength="500" required placeholder="Use fictional information only."></textarea></label><button class="btn" type="submit">Publish locally</button></form>`)+`<div class="rw-feed">${feed.map(p=>{const r=byId(p.recruit);const local=!r,liked=w.likes.includes(p.id);return `<article class="panel rw-post"><div class="panel-content"><div class="rw-post-head">${r?avatar(r):'<span class="rw-portrait rw-number">R/</span>'}<div><strong>${r?esc(r.name):'Your local demo update'}</strong><p class="small muted">${esc(p.kind)} · ${r?'Fictional athlete':'Only on this device'}</p></div></div>${p.id==='p1'?'<img class="rw-feed-photo" src="./highlight.png" alt="Illustrative soccer highlight artwork" loading="lazy" width="1536" height="1024">':''}<h2>${esc(p.title)}</h2><p class="rw-note">${esc(p.body)}</p><div class="rw-actions">${action('like',liked?'Liked':'Like',p.id,'btn light',`aria-pressed="${liked}"`)}${r?action('profile','View sample athlete',r.id):action('post-remove','Delete local update',p.id)}</div></div></article>`}).join('')}</div>`;
   }
   function statsPage(){
-    const labels=core.sportStats[state.profile.sport]||['Statistic 1','Statistic 2','Statistic 3'], values=(w.stats[state.profile.sport]||'').split('\n');
+    const labels=core.sportStats[state.profile.sport]||['Statistic 1','Statistic 2','Statistic 3'], values=(()=>{try{const v=JSON.parse(w.stats[state.profile.sport]||'[]');return Array.isArray(v)?v:[];}catch{return (w.stats[state.profile.sport]||'').split('\n');}})();
     return header('ATHLETE PERFORMANCE','Make your game measurable.','Record your own illustrative stats. These are not verified performance data.',link('profile','Edit profile'))+tabs(athleteTabs,'stats')+panel(`${esc(state.profile.sport)} statistics`,`<form id="rw-stats" class="rw-stack">${labels.map((l,i)=>`<label class="field">${esc(l)}<input name="s${i}" maxlength="55" value="${esc(values[i]||'')}" placeholder="Enter an example"></label>`).join('')}<p class="small muted">Saving updates your local profile’s summary (up to 100 characters). It never changes official statistics.</p><button class="btn" type="submit">Save stats</button></form>`);
   }
   function activityPage(){
@@ -88,7 +88,7 @@
   }
   const resumeText=()=>{const p=state.profile;return [p.name,p.sport+' · '+p.position+' · Class of '+p.year,p.school,p.city,'GPA: '+p.gpa,'Intended major: '+p.major,'Statistics: '+(p.statLine||'Not added'),p.bio,'Illustrative Roster demo profile — not verified.'].filter(Boolean).join('\n');};
   function resume(){
-    return header('PLAYER RÉSUMÉ','Make your introduction.','A shareable text résumé using public-facing profile fields only. Review before sharing.',action('resume-download','Download résumé','','btn'))+tabs(athleteTabs,'resume')+panel('Résumé preview',`<pre class="rw-resume">${esc(resumeText())}</pre><p class="small muted">No private notes, coach drafts or calendar details are included.</p><div class="rw-actions">${action('resume-copy','Copy résumé')}${link('profile','Edit profile')}${action('export-card','Download player card')}</div>`);
+    return header('PLAYER RÉSUMÉ','Make your introduction.','A shareable text résumé using public-facing profile fields only. Review before sharing.',action('resume-download','Download résumé','','btn'))+tabs(athleteTabs,'resume')+panel('Résumé preview',`<pre class="rw-resume">${esc(resumeText())}</pre><p class="small muted">No private notes, coach drafts or calendar details are included.</p><div class="rw-actions">${action('resume-copy','Copy résumé')}${link('profile','Edit profile')}<button class="btn light" data-action="export-card">Download player card</button></div>`);
   }
   const pages={coach:overview,'coach-search':searchPage,'coach-list':shortlist,'coach-compare':compare,'coach-team':team,'coach-jobs':jobsPage,tools:toolsPage,matches,calendar:calendarPage,feed:feedPage,stats:statsPage,activity:activityPage,resume};
   const previousRender=render;
@@ -112,7 +112,7 @@
   for(const stage of ['Offer received','Committed'])if(!stages.includes(stage))stages.push(stage);
   render=function(preserveScroll=false){
     sync();const route=currentRoute();
-    if(pages[route]){prepareExperience();const y=window.scrollY;
+    if(Object.hasOwn(pages,route)){prepareExperience();const y=window.scrollY;
       const body=pages[route]();
       $('#root').innerHTML=coachRoutes.has(route)?coachShell(route,body):shell('tools',`<div class="rw-main">${body}${demo}</div>`);
       document.title=`${[...coachTabs,...athleteTabs].find(x=>x[0]===route)?.[2]||'Recruiting tools'} · Roster`;
@@ -156,7 +156,7 @@
     if(kind==='rw-prefs'){if(!can('pro'))return;w.preferences={division:short(data.get('division')),region:short(data.get('region'))};save('College preferences updated.');redraw();toast('College fit updated.');return;}
     if(kind==='rw-event'){if(!can('starter'))return;const title=short(data.get('title')),date=short(data.get('date'));if(!title||!dateValid(date)){toast('Enter a title and a valid date.');return;}if(w.events.length>=50){toast('Remove an event before adding another.');return;}w.events.push({id:idNew(),title,date,kind:short(data.get('kind'))});save('Calendar event added.');redraw();toast('Event saved locally.');return;}
     if(kind==='rw-post'){const title=short(data.get('title')),body=short(data.get('body'));if(!title||!body){toast('Add a headline and update.');return;}if(w.feed.length>=20){toast('Remove an older update first.');return;}w.feed.unshift({id:idNew(),title,body,kind:'Local update'});save('Local feed update added.');redraw();toast('Posted on this device only.');return;}
-    if(kind==='rw-stats'){const sport=state.profile.sport;if(!Object.hasOwn(core.sportStats,sport))return;const stats=[0,1,2].map(i=>short(data.get('s'+i)).slice(0,55));w.stats[sport]=stats.join('\n');state.profile.statLine=stats.filter(Boolean).join(' · ').slice(0,100);if(state.profileDraft)state.profileDraft.statLine=state.profile.statLine;save('Athlete statistics updated.');redraw();toast('Sport statistics saved.');}
+    if(kind==='rw-stats'){const sport=state.profile.sport;if(!Object.hasOwn(core.sportStats,sport)){toast('Choose a supported sport in your profile first.');return;}const stats=[0,1,2].map(i=>short(data.get('s'+i)).slice(0,55));w.stats[sport]=JSON.stringify(stats);state.profile.statLine=stats.filter(Boolean).join(' · ').slice(0,100);if(state.profileDraft)state.profileDraft.statLine=state.profile.statLine;save('Athlete statistics updated.');redraw();toast('Sport statistics saved.');}
   });
   render(true);
 })();
