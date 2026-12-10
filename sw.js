@@ -1,7 +1,7 @@
 /* Versioned application shell. A complete new cache must install before it can replace the old one. */
 const PREFIX='roster-demo-'+encodeURIComponent(self.registration.scope)+'-';
-const CACHE=PREFIX+'v9-workspace';
-const ASSETS=['./','./index.html','./styles.css','./app.js','./experience.js','./experience.css','./roster-logo.png','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable.png','./showcase.js','./showcase.css','./BarlowCondensed-Bold.ttf','./athlete.png','./highlight.png','./campus-city.png','./campus-lakeside.png','./workspace-core.js','./workspace.js','./workspace.css'];
+const CACHE=PREFIX+'v10-optimized-art';
+const ASSETS=['./','./index.html','./styles.css','./app.js','./experience.js','./experience.css','./roster-logo.webp','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable.png','./showcase.js','./showcase.css','./BarlowCondensed-Bold.ttf','./athlete.webp','./highlight.webp','./campus-city.webp','./campus-lakeside.webp','./workspace-core.js','./workspace.js','./workspace.css'];
 const SCOPE=new URL(self.registration.scope);
 const assetURLs=new Set(ASSETS.map(p=>new URL(p,SCOPE).href));
 self.addEventListener('install',event=>{
