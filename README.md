@@ -49,6 +49,10 @@ The tests cover filtering, saved state, price preservation, parsing, code-size b
 - Keep this branch separate until reviewed. Preserve the existing main branch and GitHub Pages deployment.
 - Production work remains separate: authentication and role permissions, coach verification, moderation and age-appropriate privacy, consent, real database, audited video storage, payments, compliance and monitoring.
 
+### Security and accessibility safeguards
+
+The static demo validates and bounds stored profile data, school IDs, message drafts, video links, and calendar dates. It recovers from malformed local storage. A restrictive meta Content Security Policy limits executable resources and frames; external video playback is opt-in through the highlight player, without fetching provider thumbnails in the background. Inline styles are retained for the original design. This is defense in depth for a local demo, not server-side authentication or an audited production security boundary. Keyboard skip navigation focuses the current main content without changing the route.
+
 ### Artwork performance
 
 The five original PNGs remain in the repository. The web app uses optimized WebP copies: 11,576,981 bytes of original artwork reduced to 607,696 bytes (94.8% smaller). The app icon PNGs are unchanged. Run `python3 scripts/optimize_artwork.py` with Pillow installed to regenerate the copies. Verify visual quality on real devices before release.
