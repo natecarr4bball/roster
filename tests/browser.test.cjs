@@ -66,3 +66,13 @@ test('malformed local storage is recovered without third-party requests or scrip
  assert.deepEqual(external,[]);assert.deepEqual(errors,[]);await context.close();
  }finally{await browser.close();}
 });
+
+
+test('coach refinements filter prospects and jobs and export a sample shortlist',{timeout:60000},async()=>{
+ const browser=await chromium.launch();try{const context=await browser.newContext({acceptDownloads:true,serviceWorkers:'block'});const p=await context.newPage();await p.goto(base+'#coach-search');await p.locator('#rw-results .rw-recruit').first().waitFor();
+ await p.locator('[data-rw-filter="sport"]').selectOption('Baseball');await p.locator('[data-rw-filter="sort"]').selectOption('gpa');assert.ok((await p.locator('#rw-results .rw-recruit').first().innerText()).includes('Taylor Park'));
+ await p.locator('#rw-results [data-rw="save"]').first().click();await p.locator('[data-rw-filter="savedOnly"]').selectOption('yes');assert.equal(await p.locator('#rw-results .rw-recruit').count(),1);
+ await p.goto(base+'#coach-list');await p.locator('[data-rw="export-prospects"]').waitFor();const [download]=await Promise.all([p.waitForEvent('download'),p.locator('[data-rw="export-prospects"]').click()]);assert.equal(download.suggestedFilename(),'roster-sample-shortlist.csv');const csv=await fs.readFile(await download.path(),'utf8');assert.ok(csv.includes('Taylor Park'));assert.ok(!csv.includes('Avery Walker'));
+ await p.goto(base+'#coach-jobs');await p.locator('#rw-job-search').fill('assistant');assert.equal(await p.locator('#rw-jobs .rw-recruit').count(),2);await p.locator('[data-rw-job="sport"]').selectOption('Baseball');assert.equal(await p.locator('#rw-jobs .rw-recruit').count(),1);await p.locator('#rw-jobs [data-rw="job"]').click();await p.locator('[data-rw-job="savedOnly"]').selectOption('yes');assert.equal(await p.locator('#rw-jobs .rw-recruit').count(),1);await context.close();
+ }finally{await browser.close();}
+});
