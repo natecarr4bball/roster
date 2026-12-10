@@ -13,3 +13,38 @@ This is a prototype. All schools, coaches, and athlete examples are fictional. P
 The site uses HTML, CSS, and JavaScript with no build step or paid API. `index.html` is the entry point. The web app manifest and service worker support installation in compatible browsers and cached offline use.
 
 The logo is the original Roster logo from our business plan.
+
+
+## Development branch: recruiting workspace
+
+Open the existing athlete dashboard and use **Tools** or **Explore more of Roster** to access college fit, calendar, local feed, sport statistics, activity and the recruiting résumé. Use **For coaches → Open coach workspace** on the landing page to explore sample recruits, shortlist stages, comparison, scouting notes, team planning and fictional job listings. The original profile preview and subscription flows remain available.
+
+All data is fictional or stored locally in the current browser. Do not enter real minor-athlete data, contact details or sensitive records. The coach role is a simulated workspace, not authentication or authorization. No checkout charges, coach messages or job applications are sent.
+
+### Local testing on the iMac
+
+```sh
+git fetch origin
+git switch upgrade/recruiting-workspace
+python3 -m http.server 8000
+```
+
+Open http://localhost:8000 in Safari or Chrome. For automated checks, use Node.js 22 or a compatible version in a separate terminal:
+
+```sh
+node --test tests/core.test.cjs
+npm install --no-save --package-lock=false playwright@1.56.1
+npx playwright install chromium webkit
+node --test tests/browser.test.cjs
+```
+
+The tests cover filtering, saved state, price preservation, parsing, code-size budget, desktop and mobile WebKit workflows, escaped user text, and offline behavior. A browser emulator is not a replacement for testing the actual iPhone. No production database or paid service is required.
+
+### Release checklist
+
+- Confirm all regression tests pass, inspect the original landing page and athlete tools, and review desktop/mobile layouts on real devices.
+- Test the existing PWA installation, offline reload and upgrade from the prior service worker version. Check that all original images and fonts load.
+- Review keyboard navigation, focus, screen reader labels, contrast and reduced motion. Check Safari Web Inspector and browser console.
+- Run Lighthouse for the landing page and dashboard; record actual device performance results. Do not merge until the demo is stable.
+- Keep this branch separate until reviewed. Preserve the existing main branch and GitHub Pages deployment.
+- Production work remains separate: authentication and role permissions, coach verification, moderation and age-appropriate privacy, consent, real database, audited video storage, payments, compliance and monitoring.
