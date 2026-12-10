@@ -98,7 +98,7 @@ test('Studio athlete command center, journey, search and appearance persist',{ti
  await p.goto(base+'#guardian');await p.locator('[data-st-guardian="0"]').check();await p.reload();assert.equal(await p.locator('[data-st-guardian="0"]').isChecked(),true);
  await p.goto(base+'#admin-demo');await p.locator('[data-st-report="report-1"]').selectOption('Resolved');await p.reload();assert.equal(await p.locator('[data-st-report="report-1"]').inputValue(),'Resolved');
  await p.goto(base+'#analytics');await p.getByText('Illustrative recruiting analytics',{exact:true}).waitFor();assert.equal(await p.locator('.st-chart-group').count(),7);
- await p.locator('[data-studio="search"]').click();await p.locator('#st-global-search').fill('Avery Walker');await p.locator('#st-search-results a').filter({hasText:'Avery Walker'}).click();await p.waitForURL(url=>url.hash.startsWith('#coach-search?q='));assert.equal(await p.locator('#rw-results .rw-recruit').count(),1);
+ await p.locator('[data-studio="search"]').click();await p.locator('#st-global-search').fill('Avery Walker');await p.locator('#st-search-results a').filter({hasText:'Avery Walker'}).click();await p.waitForURL(url=>url.hash.startsWith('#coach-search?q='));await p.locator('#rw-results .rw-recruit').filter({hasText:'Avery Walker'}).waitFor({state:'visible'});assert.equal(await p.locator('#rw-results .rw-recruit').count(),1);
  assert.deepEqual(errors,[]);await context.close();
  }finally{await browser.close();}
 });

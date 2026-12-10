@@ -178,6 +178,7 @@
    oldRender(preserve);enhance();
  };
  document.addEventListener('click',ev=>{
+   const result=ev.target.closest('a.st-search-result');if(result&&result.getAttribute('href')===location.hash){ev.preventDefault();closeModal();render();return;}
    const b=ev.target.closest('[data-studio]');if(!b){if(ev.target.closest('[data-action="app-menu"]')){const m=q('#modal-content .workspace-menu');if(m&&!m.querySelector('.st-more'))m.insertAdjacentHTML('beforeend','<div class="st-more">'+link('analytics','Analytics')+link('development','Development')+link('library','Highlight library')+link('guardian','Guardian preview')+link('admin-demo','Moderation preview')+button('search','Search Roster')+button('theme','Toggle appearance')+'</div>');}return;}
    const a=b.dataset.studio,id=b.dataset.id,s=S();
    if(a==='search'){openSearch();return;}
