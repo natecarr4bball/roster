@@ -43,7 +43,21 @@
   }
   function filterRecruits(filters={}){
     const q=norm(filters.q);
-    return recruits.filter(r=>(!q||norm([r.name,r.sport,r.position,r.city,r.region,r.stat].join(' ')).includes(q))&&(!filters.sport||r.sport===filters.sport)&&(!filters.year||String(r.year)===String(filters.year))&&(!filters.region||r.region===filters.region)&&(!filters.minGpa||r.gpa>=Number(filters.minGpa))&&(!filters.savedOnly||(filters.saved||[]).includes(r.id)));
+    const result=recruits.filter(r=>(!q||norm([r.name,r.sport,r.position,r.city,r.region,r.stat].join(' ')).includes(q))&&(!filters.sport||r.sport===filters.sport)&&(!filters.year||String(r.year)===String(filters.year))&&(!filters.region||r.region===filters.region)&&(!filters.minGpa||r.gpa>=Number(filters.minGpa))&&(!filters.savedOnly||(filters.saved||[]).includes(r.id)));
+    return sortRecruits(result,filters.sort);
+  }
+  function sortRecruits(list,sort){
+    const cmp={name:(a,b)=>a.name.localeCompare(b.name),gpa:(a,b)=>b.gpa-a.gpa||a.name.localeCompare(b.name),year:(a,b)=>a.year-b.year||a.name.localeCompare(b.name)};
+    return Object.hasOwn(cmp,sort)?[...list].sort(cmp[sort]):[...list];
+  }
+  function filterJobs(filters={}){
+    const q=norm(filters.q);
+    return jobs.filter(j=>(!q||norm([j.title,j.org,j.region,j.sport,j.description].join(' ')).includes(q))&&(!filters.sport||j.sport===filters.sport)&&(!filters.type||j.type===filters.type)&&(!filters.savedOnly||(filters.saved||[]).includes(j.id)));
+  }
+  function csvCell(v){let s=String(v??'');if(/^[\s\u0000-\u001f]*[=+\-@]|^[\t\r\n]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}
+  function prospectCsv(saved,stage){
+    const rows=[['Athlete (fictional)','Sport','Position','Class','City','State','GPA','Stage'],...recruits.filter(r=>saved.includes(r.id)).map(r=>[r.name,r.sport,r.position,r.year,r.city,r.region,r.gpa,prospectStages.includes(stage[r.id])?stage[r.id]:'Shortlisted'])];
+    return rows.map(row=>row.map(csvCell).join(',')).join('\r\n')+'\r\n';
   }
   function schoolFit(s,p,prefs={}){
     const factors=[{label:'Offers your sport',weight:50,match:(s.sports||[]).some(x=>norm(x)===norm(p.sport)),active:!!norm(p.sport)},{label:'Offers your intended major',weight:30,match:String(s.major||'').split(',').some(x=>norm(x)===norm(p.major)),active:!!norm(p.major)},{label:'Preferred division',weight:10,match:norm(s.division)===norm(prefs.division),active:!!norm(prefs.division)},{label:'Preferred state',weight:10,match:norm(s.state)===norm(prefs.region),active:!!norm(prefs.region)}].filter(x=>x.active);
@@ -52,5 +66,5 @@
   }
   function toggle(xs,id,max=Infinity){return xs.includes(id)?xs.filter(x=>x!==id):xs.length<max?[...xs,id]:xs.slice();}
   function progress(saved,stage){return prospectStages.map(name=>({name,count:saved.filter(id=>stage[id]===name).length}));}
-  return {prospectStages,recruits,jobs,posts,sportStats,normalize,filterRecruits,schoolFit,toggle,progress};
+  return {prospectStages,recruits,jobs,posts,sportStats,normalize,filterRecruits,filterJobs,prospectCsv,schoolFit,toggle,progress};
 };const core=makeRosterCore();if(typeof module==='object'&&module.exports)module.exports=core;else root.RosterWorkspaceCore=core;})(globalThis);
