@@ -1,0 +1,51 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const http=require('node:http');
+const fs=require('node:fs/promises');
+const path=require('node:path');
+const {chromium,webkit}=require('playwright');
+const root=path.resolve(__dirname,'..');
+const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.ttf':'font/ttf','.webmanifest':'application/manifest+json'};
+let server,base;
+test.before(async()=>{server=http.createServer(async(req,res)=>{try{const url=new URL(req.url,'http://localhost');const name=url.pathname==='/'?'index.html':decodeURIComponent(url.pathname.slice(1));const file=path.resolve(root,name);if(!file.startsWith(root+path.sep))throw Error('outside root');res.setHeader('Content-Type',mime[path.extname(file)]||'application/octet-stream');res.end(await fs.readFile(file));}catch{res.statusCode=404;res.end('Not found');}});await new Promise(r=>server.listen(0,'127.0.0.1',r));base='http://127.0.0.1:'+server.address().port+'/';});
+test.after(async()=>{if(server)await new Promise(r=>server.close(r));});
+async function flow(browserType,mobile){
+ const browser=await browserType.launch({headless:true});
+ try{
+ const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1440,height:900},isMobile:mobile,hasTouch:mobile,serviceWorkers:'block'});
+ const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ async function route(hash,heading){await page.goto(base+'#'+hash);await page.locator('h1').first().waitFor();assert.ok((await page.locator('h1').first().innerText()).includes(heading));}
+ await route('coach-search','Find the next fit');
+ await page.locator('[data-rw-filter="sport"]').selectOption('Baseball');assert.equal(await page.locator('#rw-results .rw-recruit').count(),2);
+ await page.locator('#rw-search').fill('LHP');assert.equal(await page.locator('#rw-results .rw-recruit').count(),1);
+ await page.locator('#rw-results [data-rw="save"]').click();
+ await page.locator('#rw-results [data-rw="compare"]').click();
+ await route('coach-list','Your prospect board');
+ await page.locator('[data-rw-stage="walker"]').selectOption('Visit planned');
+ await page.locator('[data-rw="note"][data-id="walker"]').click();
+ await page.locator('#rw-note textarea').fill('Demo scouting note');
+ await page.locator('#rw-note button[type="submit"]').click();
+ assert.ok(await page.getByText('Demo scouting note',{exact:true}).isVisible());
+ await route('coach-compare','Compare prospects');assert.ok(await page.getByText('Avery Walker',{exact:true}).isVisible());
+ await route('coach-team','Build your team list');
+ await page.locator('[data-rw="team"][data-id="walker"]').click();assert.ok(await page.locator('.rw-list').getByText('Avery Walker',{exact:true}).isVisible());
+ await route('coach-jobs','The next coaching chapter');
+ await page.locator('[data-rw="job"][data-id="j1"]').click();assert.equal(await page.locator('[data-rw="job"][data-id="j1"]').getAttribute('aria-pressed'),'true');
+ await route('matches','Find what matters');
+ await page.locator('#rw-prefs select[name="division"]').selectOption('Division II');await page.locator('#rw-prefs button').click();
+ assert.equal(await page.locator('.rw-fit').count(),8);
+ await route('calendar','Keep your next step');await page.locator('#rw-event input[name="title"]').fill('Demo showcase');await page.locator('#rw-event input[name="date"]').fill('2027-01-15');await page.locator('#rw-event button').click();assert.ok(await page.getByText('Demo showcase',{exact:true}).isVisible());
+ await route('feed','The work behind the game');await page.locator('#rw-post input[name="title"]').fill('<img src=x onerror=alert(1)>');await page.locator('#rw-post textarea').fill('Local example');await page.locator('#rw-post button').click();assert.equal(await page.locator('.rw-post h2').first().innerText(),'<img src=x onerror=alert(1)>');assert.equal(await page.locator('.rw-post h2 img').count(),0);await page.locator('.rw-post [data-rw="like"]').first().click();assert.equal(await page.locator('.rw-post [data-rw="like"]').first().getAttribute('aria-pressed'),'true');
+ await route('stats','Make your game measurable');await page.locator('#rw-stats input[name="s0"]').fill('18');await page.locator('#rw-stats input[name="s1"]').fill('6');await page.locator('#rw-stats button').click();
+ await route('resume','Make your introduction');assert.ok((await page.locator('.rw-resume').innerText()).includes('18 · 6'));
+ await route('activity','Your activity center');await page.locator('[data-rw="read"]').click();
+ await page.reload();assert.ok((await page.locator('.rw-metric strong').first().innerText())==='0');
+ for(const [hash,h] of [['coach','The recruiting room'],['tools','Your recruiting toolkit'],['coach-search','Find the next fit'],['coach-compare','Compare prospects'],['coach-list','Your prospect board']]){await route(hash,h);const over=await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);assert.ok(over<=3,hash+' horizontal overflow: '+over);}
+ for(const hash of ['dashboard','profile','colleges','compare','journey','messages','plans','settings','home']){await page.goto(base+'#'+hash);await page.locator('#main').waitFor();}
+ assert.deepEqual(errors,[]);
+ await context.close();
+ }finally{await browser.close();}
+}
+test('desktop Chromium recruiting and regression flows',{timeout:120000},()=>flow(chromium,false));
+test('mobile WebKit recruiting and regression flows',{timeout:120000},()=>flow(webkit,true));
+test('Chromium service worker caches the full offline workspace',{timeout:60000},async()=>{const browser=await chromium.launch();try{const context=await browser.newContext();const p=await context.newPage();await p.goto(base+'#coach');await p.locator('h1').waitFor();await p.waitForFunction(()=>Boolean(navigator.serviceWorker.controller),{timeout:15000});await context.setOffline(true);await p.reload();await p.getByRole('heading',{name:'The recruiting room.'}).waitFor();await p.locator('.rw-tabs a[href="#coach-search"]').click();await p.locator('#rw-results .rw-recruit').first().waitFor();assert.equal(await p.locator('#rw-results .rw-recruit').count(),8);await context.close();}finally{await browser.close();}});
