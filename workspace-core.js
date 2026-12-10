@@ -26,9 +26,10 @@
   ];
   const sportStats={Baseball:['ERA / batting average','Strikeouts / hits','Innings / at-bats'],Soccer:['Games played','Goals / clean sheets','Assists / saves'],Basketball:['Points per game','Assists per game','Rebounds per game'],Volleyball:['Kills / assists per set','Digs per set','Aces'],Football:['Position statistic 1','Position statistic 2','Games played'],'Track & field':['Primary event','Personal best','Second event / best']};
   const validIds=new Set(recruits.map(x=>x.id)), validJobIds=new Set(jobs.map(x=>x.id)), postIds=new Set(posts.map(x=>x.id));
-  const norm=x=>String(x??'').trim().toLowerCase();
+  const primitive=x=>typeof x==='string'||typeof x==='number'?String(x):'';
+  const norm=x=>primitive(x).trim().toLowerCase();
   const unique=(xs,allowed,limit=100)=>[...new Set(Array.isArray(xs)?xs.filter(x=>typeof x==='string'&&(!allowed||allowed.has(x))):[])].slice(0,limit);
-  const cleanText=(v,max)=>String(v??'').trim().slice(0,max);
+  const cleanText=(v,max)=>primitive(v).trim().slice(0,max);
   const dict=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};
   const validDate=d=>{if(typeof d!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(d))return false;const x=new Date(d+'T12:00:00Z');return !Number.isNaN(x.getTime())&&x.toISOString().slice(0,10)===d;};
   const distinct=(xs,blocked=new Set())=>{const seen=new Set(blocked);return xs.filter(x=>x.id&&!seen.has(x.id)&&(seen.add(x.id),true));};
