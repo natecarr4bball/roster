@@ -37,7 +37,7 @@
     const events=(Array.isArray(w.events)?w.events:[]).filter(x=>x&&typeof x.id==='string'&&typeof x.title==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.date)).slice(0,50).map(x=>({id:cleanText(x.id,40),title:cleanText(x.title,120),date:x.date,kind:['Visit','Showcase','Follow-up','Other'].includes(x.kind)?x.kind:'Other'}));
     const activity=(Array.isArray(w.activity)?w.activity:[]).filter(x=>x&&typeof x.text==='string').slice(0,30).map(x=>({text:cleanText(x.text,160),date:cleanText(x.date,35)}));
     const pref=dict(w.preferences);
-    return {saved,stage,notes:values([...validIds],w.notes,600),drafts:values([...validIds],w.drafts,600),compare:unique(w.compare,validIds,3),team:unique(w.team,validIds),jobs:unique(w.jobs,validJobIds),likes:unique(w.likes,new Set([...postIds,...feed.map(x=>x.id)])),feed,events,activity,stats:values(Object.keys(sportStats),w.stats,180),preferences:{division:cleanText(pref.division,35),region:cleanText(pref.region,10)},seen:Math.max(0,Math.min(30,Number.isFinite(w.seen)?Math.floor(w.seen):0))};
+    return {saved,stage,notes:values([...validIds],w.notes,600),drafts:values([...validIds],w.drafts,600),compare:unique(w.compare,validIds,3),team:unique(w.team,validIds),jobs:unique(w.jobs,validJobIds),likes:unique(w.likes,new Set([...postIds,...feed.map(x=>x.id)])),feed,events,activity,stats:values(Object.keys(sportStats),w.stats,500),preferences:{division:cleanText(pref.division,35),region:cleanText(pref.region,10)},seen:Math.max(0,Math.min(30,Number.isFinite(w.seen)?Math.floor(w.seen):0))};
   }
   function filterRecruits(filters={}){
     const q=norm(filters.q);
