@@ -14,7 +14,7 @@ async function flow(browserType,mobile){
  try{
  const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1440,height:900},isMobile:mobile,hasTouch:mobile,serviceWorkers:'block'});
  const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
- async function route(hash,heading){await page.goto(base+'#'+hash);await page.locator('h1').first().waitFor();assert.ok((await page.locator('h1').first().innerText()).includes(heading));}
+ async function route(hash,heading){await page.goto(base+'#'+hash);await page.waitForFunction(h=>document.querySelector('h1')?.textContent.includes(h),heading);assert.ok((await page.locator('h1').first().innerText()).includes(heading));}
  await route('coach-search','Find the next fit');
  await page.locator('[data-rw-filter="sport"]').selectOption('Baseball');assert.equal(await page.locator('#rw-results .rw-recruit').count(),2);
  await page.locator('#rw-search').fill('LHP');assert.equal(await page.locator('#rw-results .rw-recruit').count(),1);
@@ -26,7 +26,7 @@ async function flow(browserType,mobile){
  await page.locator('#rw-note textarea').fill('Demo scouting note');
  await page.locator('#rw-note button[type="submit"]').click();
  assert.ok(await page.getByText('Demo scouting note',{exact:true}).isVisible());
- await route('coach-compare','Compare prospects');assert.ok(await page.getByText('Avery Walker',{exact:true}).isVisible());
+ await route('coach-compare','Compare prospects');assert.ok(await page.locator('.rw-compare thead th').filter({hasText:'Avery Walker'}).isVisible());
  await route('coach-team','Build your team list');
  await page.locator('[data-rw="team"][data-id="walker"]').click();assert.ok(await page.locator('.rw-list').getByText('Avery Walker',{exact:true}).isVisible());
  await route('coach-jobs','The next coaching chapter');
@@ -42,10 +42,10 @@ async function flow(browserType,mobile){
  await page.reload();assert.ok((await page.locator('.rw-metric strong').first().innerText())==='0');
  for(const [hash,h] of [['coach','The recruiting room'],['tools','Your recruiting toolkit'],['coach-search','Find the next fit'],['coach-compare','Compare prospects'],['coach-list','Your prospect board']]){await route(hash,h);const over=await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);assert.ok(over<=3,hash+' horizontal overflow: '+over);}
  for(const hash of ['dashboard','profile','colleges','compare','journey','messages','plans','settings','home']){await page.goto(base+'#'+hash);await page.locator('#main').waitFor();}
- assert.deepEqual(errors,[]);
+ const timing=await page.evaluate(()=>performance.getEntriesByType('navigation').map(n=>({domContentLoadedMs:Math.round(n.domContentLoadedEventEnd),loadMs:Math.round(n.loadEventEnd)})));console.log('Navigation timing',mobile?'mobile WebKit':'desktop Chromium',timing);assert.deepEqual(errors,[]);
  await context.close();
  }finally{await browser.close();}
 }
 test('desktop Chromium recruiting and regression flows',{timeout:120000},()=>flow(chromium,false));
 test('mobile WebKit recruiting and regression flows',{timeout:120000},()=>flow(webkit,true));
-test('Chromium service worker caches the full offline workspace',{timeout:60000},async()=>{const browser=await chromium.launch();try{const context=await browser.newContext();const p=await context.newPage();await p.goto(base+'#coach');await p.locator('h1').waitFor();await p.waitForFunction(()=>Boolean(navigator.serviceWorker.controller),{timeout:15000});await context.setOffline(true);await p.reload();await p.getByRole('heading',{name:'The recruiting room.'}).waitFor();await p.locator('.rw-tabs a[href="#coach-search"]').click();await p.locator('#rw-results .rw-recruit').first().waitFor();assert.equal(await p.locator('#rw-results .rw-recruit').count(),8);await context.close();}finally{await browser.close();}});
+test('Chromium service worker caches the full offline workspace',{timeout:60000},async()=>{const browser=await chromium.launch();try{const context=await browser.newContext();const p=await context.newPage();await p.goto(base+'#coach');await p.locator('h1').waitFor();await p.waitForFunction(()=>Boolean(navigator.serviceWorker.controller),null,{timeout:15000});await context.setOffline(true);await p.reload();await p.getByRole('heading',{name:'The recruiting room.'}).waitFor();await p.locator('.rw-tabs a[href="#coach-search"]').click();await p.locator('#rw-results .rw-recruit').first().waitFor();assert.equal(await p.locator('#rw-results .rw-recruit').count(),8);await context.close();}finally{await browser.close();}});
