@@ -29,6 +29,7 @@
  const knownSchool=id=>schools.find(s=>s.id===id);
  const localWorkspace=()=>W.normalize(state.workspace);
  let planningSport='Baseball', libraryCategory='', selectedAthlete='walker';
+ function logAction(text){const w=localWorkspace(),full=w.activity.length>=30;w.activity.unshift({text,date:new Date().toISOString()});w.activity=w.activity.slice(0,30);if(full)w.seen=Math.max(0,w.seen-1);state.workspace=w;}
  function commit(message,redraw=true){persist();if(redraw)render(true);if(message)toast(message);}
  function heading(route,ctx,title,sub){
    return (route.startsWith('coach-')?ctx.coachHeading(title,sub):ctx.header('ROSTER STUDIO / DEMO',title,sub))+ctx.tabs(route);
@@ -58,6 +59,11 @@
      readinessPanel()+metrics([['Saved colleges',state.saved.length,'Actual local demo actions'],['Message drafts',Object.values(state.messages).reduce((n,v)=>n+v.length,0),'Not sent'],['Local activity',w.activity.length,'This browser'],['Goals complete',s.goals.filter(g=>g.done).length,'This browser']])+
      (can('pro')?panel('Illustrative recruiting analytics',disclaimer('SIMULATED COHORT DATA — not your profile views, coach interest or real recruiting activity.')+metrics([['Sample records',C.activity.length,'Fictional cohort'],['Profile views',C.activity.filter(r=>r.kind==='Sample profile view').length,'Illustrative'],['Highlight views',C.activity.filter(r=>r.kind==='Sample highlight view').length,'Illustrative'],['Interest examples',C.activity.filter(r=>r.kind==='Sample interest').length,'Illustrative']])+chart+'<details><summary>Inspect fictional activity examples</summary>'+C.activity.slice(0,12).map(r=>row(r.kind,'Week '+r.week+' · '+C.recruits[r.athlete].name)).join('')+'</details>','SIMULATED'):panel('Detailed analytics starts with Pro',link('plans','View plans')));
  }
+ function trendPanel(records){
+   const trend=C.performanceTrend(records);if(!trend)return panel('Performance trend',empty('Log at least two measurements for the same metric and unit to show a trend.'));
+   const max=Math.max(...trend.rows.map(r=>r.number)),min=Math.min(0,...trend.rows.map(r=>r.number)),range=max-min||1;
+   return panel(trend.metric+' · recent measurements','<div class="st-trend" role="img" aria-label="'+e(trend.metric+' measurement history')+'">'+trend.rows.map(r=>'<div class="st-trend-row"><span>'+e(dateLabel(r.date))+'</span><div class="st-trend-track"><span style="width:'+Math.max(2,Math.min(100,100*(r.number-min)/range))+'%"></span></div><strong>'+e(r.value)+'</strong></div>').join('')+'</div>'+disclaimer('Compare measurements using the same unit. Higher values are not necessarily better.'));
+ }
  function development(ctx){
    const s=S(),sport=state.profile.sport;
    const records=s.performances.filter(p=>p.sport===sport).sort((a,b)=>b.date.localeCompare(a.date));
@@ -66,7 +72,7 @@
      grid([panel('Add a benchmark',form('performance',field('Metric','metric',input('metric','', 'required maxlength="60" placeholder="e.g. Fastball velocity"'))+field('Result and unit','value',input('value','','required maxlength="40" placeholder="e.g. 85 mph"'))+field('Date','date',input('date',today(),'type="date" required'))+'<label class="st-check"><input type="checkbox" name="best"> Personal record</label>'+submit('Log benchmark'))),
      panel('Set a development goal',form('goal',field('Goal','title',input('title','','required maxlength="120" placeholder="e.g. Improve command"'))+field('Target date (optional)','due',input('due','','type="date"'))+submit('Add goal')))])+
      panel('Your goals',s.goals.length?s.goals.map(g=>row((g.done?'✓ ':'')+g.title,dateLabel(g.due),'<div class="st-actions">'+button('goal-toggle',g.done?'Reopen':'Complete',g.id)+button('goal-remove','Remove',g.id)+'</div>')).join(''):empty('No development goals yet.'))+
-     panel('Season performance history',records.length?records.map(p=>row(p.metric+' · '+p.value,dateLabel(p.date)+(p.best?' · Personal record':''),button('performance-remove','Remove',p.id))).join(''):empty('No benchmarks for this sport yet.'))+
+     trendPanel(records)+panel('Season performance history',records.length?records.map(p=>row(p.metric+' · '+p.value,dateLabel(p.date)+(p.best?' · Personal record':''),button('performance-remove','Remove',p.id))).join(''):empty('No benchmarks for this sport yet.'))+
      disclaimer('Self-entered example values are unverified; compare only measurements with matching units.');
  }
  function tagId(h){let n=2166136261;for(const ch of (h.type+'|'+(h.url||h.title))){n=Math.imul(n^ch.charCodeAt(0),16777619);}return 'h-'+(n>>>0).toString(36);}
@@ -128,7 +134,7 @@
    oldTouch(id,activity);if(!knownSchool(id))return;
    const s=S(),last=s.timeline.find(t=>t.school===id);
    if(last?.text===activity&&Date.now()-Date.parse(last.at)<120000)return;
-   s.timeline.unshift({id:uid(),school:id,text:String(activity).slice(0,160),at:new Date().toISOString()});s.timeline=s.timeline.slice(0,200);
+   s.timeline.unshift({id:uid(),school:id,text:String(activity).slice(0,160),at:new Date().toISOString()});s.timeline=s.timeline.slice(0,200);logAction('School journey updated: '+knownSchool(id).name);
  };
  const oldJourneySchool=journeySchool;
  journeySchool=function(school){
@@ -185,6 +191,7 @@
    else if(a==='coach-event-remove')s.coachEvents=s.coachEvents.filter(x=>x.id!==id);
    else if(a==='watch-toggle'){if(!knownAthlete(id))return;s.watch=s.watch.includes(id)?s.watch.filter(x=>x!==id):[...s.watch,id];}
    else return;
+   logAction(({ 'goal-toggle':'Development goal status changed.','goal-remove':'Development goal removed.','performance-remove':'Performance benchmark removed.','need-remove':'Recruiting target removed.','coach-event-remove':'Scouting calendar event removed.','watch-toggle':'Prospect watchlist updated.'})[a]||'Local demo updated.');
    commit('Local demo updated.');
  });
  document.addEventListener('keydown',ev=>{if((ev.metaKey||ev.ctrlKey)&&ev.key.toLowerCase()==='k'){ev.preventDefault();openSearch();}});
@@ -209,6 +216,7 @@
    else if(f.id==='st-school-detail'){const school=f.dataset.school;if(!knownSchool(school)||!state.saved.includes(school)||!can('starter'))return;s.schoolDetails[school]={visit:v('visit'),visitNote:v('visitNote'),offer:v('offer'),offerNote:v('offerNote')};touchSchool(school,'Visit and illustrative offer details updated');closeModal();}
    else if(f.hasAttribute('data-st-tag')){const key=f.dataset.stTag;if(!state.highlights.some(h=>tagId(h)===key))return;s.tags[key]={category:v('category'),season:v('season'),skill:v('skill')};}
    else return;
+   if(f.id!=='st-school-detail')logAction(({ 'st-goal':'Development goal added.','st-performance':'Performance benchmark logged.','st-need':'Position recruiting target saved.','st-assessment':'Fictional athlete evaluation saved.','st-coach-event':'Scouting calendar event added.'})[f.id]||'Highlight labels updated.');
    S();commit('Saved on this device. Nothing was sent.');
  });
  render(true);

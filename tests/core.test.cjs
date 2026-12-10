@@ -69,3 +69,10 @@ test('Studio local model validates dates, duplicates, ratings and unsafe keys',(
 test('readiness represents completed checklist actions, not a recruiting prediction',()=>{
  const r=studio.readiness({name:'Sample',sport:'Baseball',position:'Pitcher',year:'2028',school:'Sample',city:'MI',gpa:'3.5',major:'Business',bio:'Example',statLine:'85 mph'},[{type:'link'}],['a','b','c']);assert.equal(r.score,100);assert.equal(r.items[4].done,false);assert.equal(studio.readiness({},[],[]).score,0);
 });
+
+test('development trends only compare the same metric and measurement unit',()=>{
+ const trend=studio.performanceTrend([{metric:'Velocity',value:'85 mph',date:'2027-04-01'},{metric:'Velocity',value:'87 mph',date:'2027-04-02'},{metric:'Velocity',value:'140 km/h',date:'2027-03-31'},{metric:'Sprint',value:'5 s',date:'2027-03-30'}]);
+ assert.equal(trend.unit,'mph');assert.deepEqual(trend.rows.map(r=>r.number),[85,87]);assert.equal(studio.performanceTrend([{metric:'Velocity',value:'85 mph',date:'2027-04-01'}]),null);
+ assert.equal(studio.normalize({watch:['walker','unknown'],schoolDetails:{unknown:{visit:'2027-05-01'}}}).watch.length,1);
+ assert.deepEqual(studio.normalize({schoolDetails:{unknown:{visit:'2027-05-01'}}}).schoolDetails,{});
+});
