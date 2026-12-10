@@ -44,3 +44,11 @@ test('entrypoint restricts scripts, external frames and active content',()=>{con
 test('coach search sorts filtered results and supports shortlist-only discovery',()=>{assert.deepEqual(core.filterRecruits({sport:'Baseball',sort:'gpa'}).map(x=>x.id),['park','walker']);assert.deepEqual(core.filterRecruits({savedOnly:true,saved:['walker','ellis'],sort:'name'}).map(x=>x.id),['walker','ellis']);});
 test('job search combines employment, sport and saved filters',()=>{assert.deepEqual(core.filterJobs({q:'assistant',type:'Part-time'}).map(x=>x.id),['j1','j4']);assert.deepEqual(core.filterJobs({sport:'Baseball',savedOnly:true,saved:[]}),[]);assert.deepEqual(core.filterJobs({savedOnly:true,saved:['j2']}).map(x=>x.id),['j2']);});
 test('prospect CSV exports only fictional fields and validated stages',()=>{const csv=core.prospectCsv(['walker'],{walker:'Visit planned'});assert.ok(csv.includes('"Avery Walker","Baseball","LHP","2027","Troy","MI","3.5","Visit planned"'));assert.ok(!csv.includes('Jordan Ellis'));assert.ok(!csv.includes('Scouting note'));assert.ok(!csv.includes('Message draft'));assert.ok(core.prospectCsv(['walker'],{walker:'=HYPERLINK("bad")'}).includes('"Shortlisted"'));});
+
+test('unexpected stored profile keys and object values cannot break views',()=>{
+  const bootstrap=read('app.js').split('let state=readState()')[0],ctx=vm.createContext({URL}),normalize=new vm.Script(bootstrap+'\nnormalizeDemoState').runInContext(ctx);
+  const s=normalize({version:1,plan:{toString:null},profile:{sport:'constructor'},workspace:{}});
+  assert.equal(s.plan,'Pro');assert.equal(s.profile.sport,'Soccer');
+  const w=core.normalize({feed:[{id:'p9',title:'Update',body:{toString:null}}],activity:[{text:'Update',date:{toString:null}}],preferences:{division:{toString:null}}});
+  assert.equal(w.feed[0].body,'');assert.equal(w.activity[0].date,'');assert.equal(w.preferences.division,'');
+});
