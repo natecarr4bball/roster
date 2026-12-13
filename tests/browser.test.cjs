@@ -36,7 +36,7 @@ async function flow(browserType,mobile){
  assert.equal(await page.locator('.rw-fit').count(),50);
  await route('calendar','Keep your next step');await page.locator('#rw-event input[name="title"]').fill('Demo showcase');await page.locator('#rw-event input[name="date"]').fill('2027-01-15');await page.locator('#rw-event button').click();assert.ok(await page.getByText('Demo showcase',{exact:true}).isVisible());
  await route('feed','The work behind the game');await page.locator('#rw-post input[name="title"]').fill('<img src=x onerror=alert(1)>');await page.locator('#rw-post textarea').fill('Local example');await page.locator('#rw-post button').click();assert.equal(await page.locator('.rw-post h2').first().innerText(),'<img src=x onerror=alert(1)>');assert.equal(await page.locator('.rw-post h2 img').count(),0);await page.locator('.rw-post [data-rw="like"]').first().click();assert.equal(await page.locator('.rw-post [data-rw="like"]').first().getAttribute('aria-pressed'),'true');
- await route('stats','Make your game measurable');await page.locator('#rw-stats input[name="s0"]').fill('19');await page.locator('#rw-stats input[name="s1"]').fill('6');await page.locator('#rw-stats button').click();
+ await route('stats','Make your game measurable');await page.locator('#rw-stats input[name="s0"]').fill('18');await page.locator('#rw-stats input[name="s1"]').fill('6');await page.locator('#rw-stats button').click();
  await route('resume','Make your introduction');assert.ok((await page.locator('.rw-resume').innerText()).includes('18 · 6'));
  await route('activity','Your activity center');await page.locator('[data-rw="read"]').click();
  await page.reload();assert.ok((await page.locator('.rw-metric strong').first().innerText())==='0');
