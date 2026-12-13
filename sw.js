@@ -10,7 +10,7 @@ self.addEventListener('install',event=>{
   event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(ASSETS.map(p=>new Request(new URL(p,SCOPE),{cache:'reload'})));await self.skipWaiting();})());
 });
 self.addEventListener('activate',event=>{
-  event.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(k=>k!==CACHE&&(k.startsWith(PREFIX)||k==='roster-demo-v8-editorial')).map(k=>caches.delete(k)));await self.clients.claim();})());
+  event.waitUntil((async()=>{await self.clients.claim();const keys=await caches.keys();await Promise.all(keys.filter(k=>k!==CACHE&&(k.startsWith(PREFIX)||k==='roster-demo-v8-editorial')).map(k=>caches.delete(k)));})());
 });
 async function navigation(req){
   // Don't cache a newer online shell into an older release's cache. A full release must install first.
@@ -25,3 +25,6 @@ self.addEventListener('fetch',event=>{
   if(!assetURLs.has(u.href))return;
   event.respondWith((async()=>{const cache=await caches.open(CACHE);const hit=await cache.match(req);return hit||fetch(req);})());
 });
+
+// Report only the active release identifier, never local or private demo state.
+self.addEventListener('message',event=>{if(event.data?.type==='roster-release'&&event.ports[0])event.ports[0].postMessage(RELEASE);});

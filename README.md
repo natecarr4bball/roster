@@ -77,4 +77,4 @@ The five original PNGs remain in the repository. The web app uses optimized WebP
 
 This separate design branch starts from the tested mobile v17 build. It replaces the campaign with a procedural rotating jersey and interactive scouting story, removes artificial default artwork from rendered views, and applies a shared editorial sports design language to existing screens. No new accounts, tracking, payments or services. The live presentation branch is deliberately unchanged.
 
-Run `python3 -m http.server 8001 --bind 127.0.0.1` from this branch and open `http://127.0.0.1:8001/`. All demo changes remain browser-local. Use a separate port to avoid replacing the public origin's service worker or local data.
+Run `python3 -m http.server 8018 --bind 127.0.0.1` from this branch and open `http://127.0.0.1:8018/`. All demo changes remain browser-local. Use a separate port to avoid replacing the public origin's service worker or local data.
