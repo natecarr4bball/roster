@@ -14,8 +14,8 @@ async function flow(browserType,mobile){
  try{
  const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1440,height:900},isMobile:mobile,hasTouch:mobile,serviceWorkers:'block'});
  const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
- async function route(hash,heading){await page.goto(base+'#'+hash);await page.waitForFunction(h=>document.querySelector('h1')?.textContent.includes(h),heading);assert.ok((await page.locator('h1').first().innerText()).includes(heading));}
- await route('coach-search','Find the next fit');
+ async function route(hash,heading){await page.goto(base+'#'+hash);await page.waitForFunction(h=>document.querySelector('h1')?.textContent.includes(h),heading);assert.ok((await page.locator('h1').first().textContent()).includes(heading));}
+ await route('coach-search','Find the next fit');if(mobile)await page.locator('.tl-advanced summary').click();
  await page.locator('[data-rw-filter="sport"]').selectOption('Baseball');assert.ok(await page.locator('#rw-results .rw-recruit').count()>2);
  await page.locator('#rw-search').fill('LHP');assert.equal(await page.locator('#rw-results .rw-recruit').count(),1);
  await page.locator('#rw-results [data-rw="save"]').click();
@@ -139,7 +139,7 @@ test('Threadline jersey and scouting story are interactive without changing loca
  const browser=await chromium.launch();try{const p=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce'});const errors=[];p.on('pageerror',e=>errors.push(e.message));
  await p.goto(base+'#home');await p.locator('.tl-canvas-ready').waitFor();assert.ok(await p.getByRole('heading',{name:/Put your game out there/i}).isVisible());
  const canvas=p.locator('#tl-jersey'),before=await canvas.evaluate(c=>c.toDataURL());await canvas.focus();await p.keyboard.press('ArrowRight');await p.waitForFunction(old=>document.querySelector('#tl-jersey').toDataURL()!==old,before);
- const saved=await p.evaluate(()=>localStorage.getItem('roster-demo-v1'));await p.locator('#tl-athlete-select').selectOption('walker');assert.ok((await p.locator('#tl-athlete-data').innerText()).includes('Avery Walker'));assert.equal(await p.evaluate(()=>localStorage.getItem('roster-demo-v1')),saved);
+ const saved=await p.evaluate(()=>localStorage.getItem('roster-demo-v1'));await p.locator('#tl-athlete-select').selectOption('walker');assert.ok((await p.locator('#tl-athlete-data').textContent()).includes('Avery Walker'));assert.equal(await p.evaluate(()=>localStorage.getItem('roster-demo-v1')),saved);
  await p.locator('#tl-inspect').click();await p.locator('#rw-results .rw-recruit').filter({hasText:'Avery Walker'}).waitFor();assert.equal(await p.locator('#rw-results .rw-recruit').count(),1);assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 });
