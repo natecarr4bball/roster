@@ -4,7 +4,7 @@ const showcaseViews={profile,dashboard,render};
 paths.share=paths.download;
 paths.arrow='M5 12h14m-6-6 6 6-6 6';
 paths.info='M12 11v6M12 7v.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0';
-function isSampleAthlete(p){return !p.photo&&p.name==='Jordan Ellis'&&p.sport==='Soccer';}
+function isSampleAthlete(p){return !p.photo&&p.name==='Jordan Ellis'&&p.sport==='Soccer'&&String(p.jersey)==='23';}
 function athletePhoto(p){return p.photo||(isSampleAthlete(p)?'./jersey-mark.svg':'');}
 function highlightKey(h){return h?`${h.type}|${h.url||h.title}`:'';}
 function featuredHighlightIndex(){const i=state.highlights.findIndex(h=>highlightKey(h)===state.featuredHighlight);return i<0?0:i;}
@@ -60,8 +60,8 @@ function schoolMatches(s,p=state.profile){
   return {sport:s.sports.some(x=>normalize(x)===normalize(p.sport)),major:!!normalize(p.major)&&s.major.split(',').some(x=>normalize(x)===normalize(p.major))};
 }
 collegeCard=function(s){
-  const matches=schoolMatches(s),campus=['lakefront','riverbend','summit'].includes(s.id)?'./field-play.svg':'./field-play.svg';
-  return `<article class="college-card visual-college"><div class="campus-cover"><img src="${campus}" alt="" loading="lazy" width="1536" height="1024"><span class="division-flag">${s.division}</span><small>Illustrative program</small>${saveButton(s)}</div><div class="college-body"><div class="college-identity">${crest(s)}<span>FICTIONAL SCHOOL</span></div><h3>${s.name}</h3><p class="location">${s.city}, ${s.state}</p><div class="match-signals" aria-label="Matches to your saved profile"><span class="${matches.sport?'match-positive':''}">${icon(matches.sport?'check':'info',14)} ${matches.sport?'Your sport listed':'Your sport not listed'}</span>${matches.major?`<span class="match-positive">${icon('check',14)} Your major listed</span>`:''}</div><div class="sports">${s.sports.join(' · ')}</div><div class="college-facts"><span>${s.size}</span><span>${s.state}</span></div><button class="btn light block" data-action="college-detail" data-id="${s.id}">Explore school ${icon('arrow',15)}</button><button class="compare-pick ${state.compare.includes(s.id)?'selected':''}" data-action="compare-pick" data-id="${s.id}" aria-pressed="${state.compare.includes(s.id)}">${icon(state.compare.includes(s.id)?'check':'plus',16)} ${state.compare.includes(s.id)?'Selected for comparison':'Compare school'}</button></div></article>`;
+  const matches=schoolMatches(s);
+  return `<article class="college-card visual-college"><div class="campus-cover tl-program-cover" style="--program-ink:${s.ink};--program-bg:${s.color}"><span class="tl-program-mark" aria-hidden="true">${esc(s.initials)}</span><span class="division-flag">${esc(s.division)}</span><small>Fictional program / ${esc(s.state)}</small>${saveButton(s)}</div><div class="college-body"><div class="college-identity">${crest(s)}<span>FICTIONAL SCHOOL</span></div><h3>${s.name}</h3><p class="location">${s.city}, ${s.state}</p><div class="match-signals" aria-label="Matches to your saved profile"><span class="${matches.sport?'match-positive':''}">${icon(matches.sport?'check':'info',14)} ${matches.sport?'Your sport listed':'Your sport not listed'}</span>${matches.major?`<span class="match-positive">${icon('check',14)} Your major listed</span>`:''}</div><div class="sports">${s.sports.join(' · ')}</div><div class="college-facts"><span>${s.size}</span><span>${s.state}</span></div><button class="btn light block" data-action="college-detail" data-id="${s.id}">Explore school ${icon('arrow',15)}</button><button class="compare-pick ${state.compare.includes(s.id)?'selected':''}" data-action="compare-pick" data-id="${s.id}" aria-pressed="${state.compare.includes(s.id)}">${icon(state.compare.includes(s.id)?'check':'plus',16)} ${state.compare.includes(s.id)?'Selected for comparison':'Compare school'}</button></div></article>`;
 };
 // Use explicit fields: private notes, messages and recruiting activity never enter exports.
 function playerCardData(){const p=profileForView();return Object.fromEntries(['name','sport','position','year','gpa','jersey','statLine','photo'].map(k=>[k,String(p[k]||'')]));}
@@ -83,7 +83,7 @@ async function createPlayerCard(p){
   c.fillStyle='#263955';c.fillRect(60,1010,960,2);
   [['GPA',p.gpa||'—'],['CLASS',p.year],['JERSEY','#'+(p.jersey||'—')]].forEach(([label,value],i)=>{c.fillStyle='#fff';c.font='700 66px "Roster Display", sans-serif';c.fillText(value,60+i*330,1092);c.font='700 21px Arial';c.fillStyle='#a6b8d0';c.fillText(label,60+i*330,1128);});
   fit(p.statLine||'YOUR GAME. YOUR NEXT CHAPTER.',1200,34,'#d5e3fa');
-  c.fillStyle='#286bfa';c.fillRect(60,1251,58,6);c.font='700 21px Arial';c.fillStyle='#a6b8d0';c.fillText(isSampleAthlete(p)?'SAMPLE ATHLETE · AI-GENERATED PORTRAIT':'MADE WITH ROSTER',140,1261);
+  c.fillStyle='#286bfa';c.fillRect(60,1251,58,6);c.font='700 21px Arial';c.fillStyle='#a6b8d0';c.fillText(isSampleAthlete(p)?'SAMPLE ATHLETE · ORIGINAL JERSEY STUDY':'MADE WITH ROSTER',140,1261);
   return canvas;
 }
 let exportObjectURL='',exportGeneration=0;

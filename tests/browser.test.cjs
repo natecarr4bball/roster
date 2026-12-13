@@ -143,3 +143,7 @@ test('Threadline jersey and scouting story are interactive without changing loca
  await p.locator('#tl-inspect').click();await p.locator('#rw-results .rw-recruit').filter({hasText:'Avery Walker'}).waitFor();assert.equal(await p.locator('#rw-results .rw-recruit').count(),1);assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 });
+
+test('Threadline sample card export retains PNG download and privacy boundaries',{timeout:45000},async()=>{
+ const browser=await chromium.launch();try{const page=await browser.newPage({acceptDownloads:true,serviceWorkers:'block'});await page.goto(base+'#profile');await page.locator('[data-action="export-card"]').first().click();const link=page.locator('#card-export-preview a[download]');await link.waitFor({timeout:10000});assert.ok((await link.getAttribute('download')).endsWith('-roster-card.png'));assert.ok((await page.locator('#card-export-preview img').getAttribute('src')).startsWith('blob:'));const download=page.waitForEvent('download');await link.click();assert.ok((await download).suggestedFilename().endsWith('.png'));}finally{await browser.close();}
+});
