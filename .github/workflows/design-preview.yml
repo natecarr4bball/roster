@@ -1,7 +1,7 @@
 name: Roster private preview checks
 on:
   push:
-    branches: [design/roster-threadline]
+    branches: [design/roster-fieldwork]
   workflow_dispatch:
 permissions:
   contents: read

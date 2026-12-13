@@ -36,7 +36,7 @@ async function flow(browserType,mobile){
  assert.equal(await page.locator('.rw-fit').count(),50);
  await route('calendar','Keep your next step');await page.locator('#rw-event input[name="title"]').fill('Demo showcase');await page.locator('#rw-event input[name="date"]').fill('2027-01-15');await page.locator('#rw-event button').click();assert.ok(await page.getByText('Demo showcase',{exact:true}).isVisible());
  await route('feed','The work behind the game');await page.locator('#rw-post input[name="title"]').fill('<img src=x onerror=alert(1)>');await page.locator('#rw-post textarea').fill('Local example');await page.locator('#rw-post button').click();assert.equal(await page.locator('.rw-post h2').first().innerText(),'<img src=x onerror=alert(1)>');assert.equal(await page.locator('.rw-post h2 img').count(),0);await page.locator('.rw-post [data-rw="like"]').first().click();assert.equal(await page.locator('.rw-post [data-rw="like"]').first().getAttribute('aria-pressed'),'true');
- await route('stats','Make your game measurable');await page.locator('#rw-stats input[name="s0"]').fill('18');await page.locator('#rw-stats input[name="s1"]').fill('6');await page.locator('#rw-stats button').click();
+ await route('stats','Make your game measurable');await page.locator('#rw-stats input[name="s0"]').fill('19');await page.locator('#rw-stats input[name="s1"]').fill('6');await page.locator('#rw-stats button').click();
  await route('resume','Make your introduction');assert.ok((await page.locator('.rw-resume').innerText()).includes('18 · 6'));
  await route('activity','Your activity center');await page.locator('[data-rw="read"]').click();
  await page.reload();assert.ok((await page.locator('.rw-metric strong').first().innerText())==='0');
@@ -116,7 +116,7 @@ test('Studio coach planning, program directory and pagination work',{timeout:900
 
 test('phone menus expose all new athlete and coach tools on mobile WebKit',{timeout:120000},async()=>{
  const browser=await webkit.launch();try{const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});const p=await context.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
- await p.goto(base+'#home');await p.locator('.st-mobile-launch a[href="#dashboard"]').click();await p.locator('.st-mobile-shortcuts').waitFor();assert.equal(await p.locator('meta[name="roster-release"]').getAttribute('content'),'18');
+ await p.goto(base+'#home');await p.locator('.st-mobile-launch a[href="#dashboard"]').click();await p.locator('.st-mobile-shortcuts').waitFor();assert.equal(await p.locator('meta[name="roster-release"]').getAttribute('content'),'19');
  for(const hash of ['analytics','development','library','calendar','guardian','admin-demo','coach','coach-planning','coach-program','coach-team','coach-jobs','coach-compare','dashboard']){
    await p.locator('.st-mobile-nav [data-studio="mobile-menu"]').click();await p.locator('#modal .st-mobile-menu a[href="#'+hash+'"]').click();await p.waitForURL(url=>url.hash==='#'+hash);await p.locator('.st-release-note').waitFor();assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth<=3),hash+' overflow');
  }
@@ -128,8 +128,8 @@ test('phone menus expose all new athlete and coach tools on mobile WebKit',{time
 test('online phone refresh bypasses a stale cached shell and offline version still works',{timeout:60000},async()=>{
  const browser=await chromium.launch();try{const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});const p=await context.newPage();
  await p.goto(base+'#dashboard');await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
- const original=await p.evaluate(async()=>{const name=(await caches.keys()).find(k=>k.endsWith('v18-threadline'));const c=await caches.open(name),key=new URL('index.html',location.href);const response=await c.match(key);const html=await response.text();await c.put(key,new Response('<html><body>Old cache</body></html>',{headers:{'Content-Type':'text/html'}}));return {name,html};});
- await p.reload();await p.locator('.st-mobile-shortcuts').waitFor();assert.equal(await p.locator('meta[name="roster-release"]').getAttribute('content'),'18');
+ const original=await p.evaluate(async()=>{const name=(await caches.keys()).find(k=>k.endsWith('v19-fieldwork'));const c=await caches.open(name),key=new URL('index.html',location.href);const response=await c.match(key);const html=await response.text();await c.put(key,new Response('<html><body>Old cache</body></html>',{headers:{'Content-Type':'text/html'}}));return {name,html};});
+ await p.reload();await p.locator('.st-mobile-shortcuts').waitFor();assert.equal(await p.locator('meta[name="roster-release"]').getAttribute('content'),'19');
  await p.evaluate(async({name,html})=>{const c=await caches.open(name);await c.put(new URL('index.html',location.href),new Response(html,{headers:{'Content-Type':'text/html'}}));},original);
  await context.setOffline(true);await p.reload();await p.locator('.st-mobile-nav [data-studio="mobile-menu"]').click();await p.locator('#modal .st-menu-link[href="#coach-planning"]').click();await p.getByRole('heading',{name:'Build the next roster.'}).waitFor();await context.close();
  }finally{await browser.close();}
@@ -137,7 +137,7 @@ test('online phone refresh bypasses a stale cached shell and offline version sti
 
 test('Threadline jersey and scouting story are interactive without changing local demo state',{timeout:60000},async()=>{
  const browser=await chromium.launch();try{const p=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce'});const errors=[];p.on('pageerror',e=>errors.push(e.message));
- await p.goto(base+'#home');await p.locator('.tl-canvas-ready').waitFor();assert.ok(await p.getByRole('heading',{name:/Put your game out there/i}).isVisible());
+ await p.goto(base+'#home');await p.locator('#tl-jersey').scrollIntoViewIfNeeded();await p.locator('.tl-canvas-ready').waitFor();assert.ok(await p.getByRole('heading',{name:/Put your game out there/i}).isVisible());
  const canvas=p.locator('#tl-jersey'),before=await canvas.evaluate(c=>c.toDataURL());await canvas.focus();await p.keyboard.press('ArrowRight');await p.waitForFunction(old=>document.querySelector('#tl-jersey').toDataURL()!==old,before);
  const saved=await p.evaluate(()=>localStorage.getItem('roster-demo-v1'));await p.locator('#tl-athlete-select').selectOption('walker');assert.ok((await p.locator('#tl-athlete-data').textContent()).includes('Avery Walker'));assert.equal(await p.evaluate(()=>localStorage.getItem('roster-demo-v1')),saved);
  await p.locator('#tl-inspect').click();await p.locator('#rw-results .rw-recruit').filter({hasText:'Avery Walker'}).waitFor();assert.equal(await p.locator('#rw-results .rw-recruit').count(),1);assert.deepEqual(errors,[]);
