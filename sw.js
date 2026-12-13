@@ -1,9 +1,9 @@
 /* Roster: versioned release assets; online navigation prefers the latest deployed shell. */
 const PREFIX='roster-demo-'+encodeURIComponent(self.registration.scope)+'-';
-const RELEASE='17';
-const CACHE=PREFIX+'v17-mobile';
-const CODE=['styles.css','app.js','experience.js','experience.css','showcase.js','showcase.css','workspace-core.js','workspace.js','workspace.css','studio-core.js','studio.js','studio.css'];
-const ASSETS=['./','./index.html','./roster-logo.webp','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable.png','./BarlowCondensed-Bold.ttf','./athlete.webp','./highlight.webp','./campus-city.webp','./campus-lakeside.webp',...CODE.map(p=>'./'+p+'?v='+RELEASE)];
+const RELEASE='18';
+const CACHE=PREFIX+'v18-threadline';
+const CODE=['styles.css','app.js','experience.js','experience.css','showcase.js','showcase.css','workspace-core.js','workspace.js','workspace.css','studio-core.js','studio.js','studio.css','threadline.js','threadline.css','threadline-mount.js'];
+const ASSETS=['./','./index.html','./roster-logo.webp','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable.png','./BarlowCondensed-Bold.ttf','./jersey-mark.svg','./field-play.svg',...CODE.map(p=>'./'+p+'?v='+RELEASE)];
 const SCOPE=new URL(self.registration.scope),shellURL=new URL('./index.html',SCOPE);
 const assetURLs=new Set(ASSETS.map(p=>new URL(p,SCOPE).href));
 self.addEventListener('install',event=>{

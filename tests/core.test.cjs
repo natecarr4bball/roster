@@ -7,7 +7,7 @@ const core=require('../workspace-core.js');
 const studio=require('../studio-core.js');
 const root=path.join(__dirname,'..');
 const read=f=>fs.readFileSync(path.join(root,f),'utf8');
-test('all browser scripts parse',()=>{for(const f of ['app.js','experience.js','showcase.js','workspace-core.js','workspace.js','studio-core.js','studio.js','sw.js'])assert.doesNotThrow(()=>new vm.Script(read(f),{filename:f}));});
+test('all browser scripts parse',()=>{for(const f of ['app.js','experience.js','showcase.js','workspace-core.js','workspace.js','studio-core.js','studio.js','threadline.js','threadline-mount.js','sw.js'])assert.doesNotThrow(()=>new vm.Script(read(f),{filename:f}));});
 test('fictional records are unique and include 15 sports',()=>{assert.equal(core.recruits.length,150);assert.equal(new Set(core.recruits.map(r=>r.id)).size,150);assert.equal(new Set(core.recruits.map(r=>r.sport)).size,15);});
 test('search by position and combined sport/GPA',()=>{assert.equal(core.filterRecruits({q:' LHP '})[0].id,'walker');const hits=core.filterRecruits({sport:'Baseball',minGpa:3.7});assert.ok(hits.some(r=>r.id==='park'));assert.ok(hits.every(r=>r.sport==='Baseball'&&r.gpa>=3.7));});
 test('graduation year, state, and shortlist filters',()=>{assert.equal(core.filterRecruits({year:2027}).length,core.recruits.filter(r=>r.year===2027).length);assert.equal(core.filterRecruits({region:'MI'}).length,core.recruits.filter(r=>r.region==='MI').length);assert.deepEqual(core.filterRecruits({savedOnly:true,saved:['ellis']}).map(r=>r.id),['ellis']);});
@@ -19,11 +19,11 @@ test('fit weights explain full, partial and unknown matches',()=>{const s={sport
 test('malformed local data falls back and notes have bounds',()=>{assert.deepEqual(core.normalize(null).saved,[]);assert.equal(core.normalize({notes:{ellis:'x'.repeat(900)}}).notes.ellis.length,600);assert.equal(core.normalize({events:[{id:'1',title:'Test',date:'bad'}]}).events.length,0);});
 test('stats survive JSON with empty positions',()=>{const stats=JSON.stringify(['','7','18']);assert.equal(core.normalize({stats:{Soccer:stats}}).stats.Soccer,stats);});
 test('original pricing tiers and annual prices retained',()=>{const s=read('app.js');for(const [n,m,y] of [['Free',0,0],['Starter',19.99,199],['Pro',34.99,349],['Elite',59.99,599]])assert.ok(s.includes(n+':{monthly:'+m+',annual:'+y));});
-test('entrypoint and offline assets include workspace files',()=>{const h=read('index.html'),sw=read('sw.js');for(const f of ['workspace-core.js','workspace.js','workspace.css','studio-core.js','studio.js','studio.css']){assert.ok(h.includes(f));assert.ok(sw.includes(f));assert.ok(fs.existsSync(path.join(root,f)));}assert.ok(h.indexOf('showcase.js')<h.indexOf('workspace-core.js'));assert.ok(h.indexOf('workspace-core.js')<h.indexOf('workspace.js'));});
+test('entrypoint and offline assets include workspace files',()=>{const h=read('index.html'),sw=read('sw.js');for(const f of ['workspace-core.js','workspace.js','workspace.css','studio-core.js','studio.js','studio.css','threadline.js','threadline.css','threadline-mount.js','jersey-mark.svg','field-play.svg']){assert.ok(h.includes(f));assert.ok(sw.includes(f));assert.ok(fs.existsSync(path.join(root,f)));}assert.ok(h.indexOf('showcase.js')<h.indexOf('workspace-core.js'));assert.ok(h.indexOf('workspace-core.js')<h.indexOf('workspace.js'));});
 test('manifest preserves standalone install and icons',()=>{const m=JSON.parse(read('manifest.webmanifest'));assert.equal(m.display,'standalone');assert.ok(m.start_url.includes('#dashboard'));for(const i of m.icons)assert.ok(fs.existsSync(path.join(root,i.src)));});
 test('new interface has guarded routes and escaped user text',()=>{const s=read('workspace.js');assert.ok(s.includes('Object.hasOwn(pages,route)'));assert.ok(s.includes('esc(resumeText())'));assert.ok(s.includes('esc(p.title)'));assert.ok(s.includes('esc(p.body)'));assert.ok(s.includes('esc(w.notes[r.id])'));});
 
-test('uncompressed JS and CSS stay below a 350 KB classroom-demo budget',()=>{const names=['app.js','experience.js','showcase.js','workspace-core.js','workspace.js','styles.css','experience.css','showcase.css','workspace.css','studio-core.js','studio.js','studio.css'];const bytes=names.reduce((n,f)=>n+fs.statSync(path.join(root,f)).size,0);console.log('JS + CSS bytes:',bytes);assert.ok(bytes<350000);});
+test('uncompressed JS and CSS stay below a 350 KB classroom-demo budget',()=>{const names=['app.js','experience.js','showcase.js','workspace-core.js','workspace.js','styles.css','experience.css','showcase.css','workspace.css','studio-core.js','studio.js','studio.css','threadline.js','threadline.css','threadline-mount.js'];const bytes=names.reduce((n,f)=>n+fs.statSync(path.join(root,f)).size,0);console.log('JS + CSS bytes:',bytes);assert.ok(bytes<350000);});
 
 
 test('local storage migration retains valid fields and rejects malformed records',()=>{
@@ -71,13 +71,17 @@ test('readiness represents completed checklist actions, not a recruiting predict
 });
 
 test('mobile release versions all JS and CSS and prefers online navigation with offline fallback',()=>{
- const h=read('index.html'),sw=read('sw.js');assert.ok(h.includes('name="roster-release" content="17"'));
- for(const match of h.matchAll(/(?:src|href)="\.\/([^"]+\.(?:js|css))([^"]*)"/g))assert.equal(match[2],'?v=17',match[1]);
- assert.ok(sw.includes("const RELEASE='17'"));assert.ok(sw.includes("cache:'no-cache'"));assert.ok(sw.includes('cache.match(shellURL)'));assert.ok(read('studio.js').includes('function mobileMenu()'));
+ const h=read('index.html'),sw=read('sw.js');assert.ok(h.includes('name="roster-release" content="18"'));
+ for(const match of h.matchAll(/(?:src|href)="\.\/([^"]+\.(?:js|css))([^"]*)"/g))assert.equal(match[2],'?v=18',match[1]);
+ assert.ok(sw.includes("const RELEASE='18'"));assert.ok(sw.includes("cache:'no-cache'"));assert.ok(sw.includes('cache.match(shellURL)'));assert.ok(read('studio.js').includes('function mobileMenu()'));
 });
 test('development trends only compare the same metric and measurement unit',()=>{
  const trend=studio.performanceTrend([{metric:'Velocity',value:'85 mph',date:'2027-04-01'},{metric:'Velocity',value:'87 mph',date:'2027-04-02'},{metric:'Velocity',value:'140 km/h',date:'2027-03-31'},{metric:'Sprint',value:'5 s',date:'2027-03-30'}]);
  assert.equal(trend.unit,'mph');assert.deepEqual(trend.rows.map(r=>r.number),[85,87]);assert.equal(studio.performanceTrend([{metric:'Velocity',value:'85 mph',date:'2027-04-01'}]),null);
  assert.equal(studio.normalize({watch:['walker','unknown'],schoolDetails:{unknown:{visit:'2027-05-01'}}}).watch.length,1);
  assert.deepEqual(studio.normalize({schoolDetails:{unknown:{visit:'2027-05-01'}}}).schoolDetails,{});
+});
+
+test('Threadline assets are procedural, local and mounted after existing workspace',()=>{
+ const h=read('index.html'),sw=read('sw.js');assert.ok(h.indexOf('threadline.js')<h.indexOf('showcase.js'));assert.ok(h.indexOf('studio.js')<h.indexOf('threadline-mount.js'));assert.ok(sw.includes('jersey-mark.svg'));assert.ok(sw.includes('field-play.svg'));for(const n of ['showcase.js','workspace.js'])assert.ok(!/\.\/(?:athlete|highlight|campus-city|campus-lakeside)\.webp/.test(read(n)),n);assert.ok(read('threadline.js').includes('prefers-reduced-motion'));assert.ok(read('threadline.js').includes('IntersectionObserver'));
 });

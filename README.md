@@ -72,3 +72,9 @@ The static demo validates and bounds stored profile data, school IDs, message dr
 ### Artwork performance
 
 The five original PNGs remain in the repository. The web app uses optimized WebP copies: 11,576,981 bytes of original artwork reduced to 607,696 bytes (94.8% smaller). The app icon PNGs are unchanged. Run `python3 scripts/optimize_artwork.py` with Pillow installed to regenerate the copies. Verify visual quality on real devices before release.
+
+## Threadline design preview — v18 (not published)
+
+This separate design branch starts from the tested mobile v17 build. It replaces the campaign with a procedural rotating jersey and interactive scouting story, removes artificial default artwork from rendered views, and applies a shared editorial sports design language to existing screens. No new accounts, tracking, payments or services. The live presentation branch is deliberately unchanged.
+
+Run `python3 -m http.server 8001 --bind 127.0.0.1` from this branch and open `http://127.0.0.1:8001/`. All demo changes remain browser-local. Use a separate port to avoid replacing the public origin's service worker or local data.
