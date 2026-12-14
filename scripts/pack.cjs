@@ -16,7 +16,7 @@ async function pack(){
  const page=fs.readFileSync(path.join(root,'index.html'),'utf8')
   .replace(/\r\n/g,'\n')
   .replace('<body>','<body data-present>')
-  .replace('<script src="./roster.js','<link rel="stylesheet" href="./presentation.css?v=22">\n  <script src="./presentation.js?v=22" defer></script>\n  <script src="./roster.js');
+  .replace('<script src="./roster.js','<link rel="stylesheet" href="./presentation.css?v=23">\n  <script src="./presentation.js?v=23" defer></script>\n  <script src="./roster.js');
  const entry=path.join(root,'present.html');
  if(process.argv.includes('--check')){
    if(fs.readFileSync(entry,'utf8')!==page)throw Error('Run node scripts/pack.cjs to refresh present.html');

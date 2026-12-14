@@ -79,9 +79,9 @@ test('readiness represents completed checklist actions, not a recruiting predict
 });
 
 test('mobile release versions all JS and CSS and prefers online navigation with offline fallback',()=>{
- const h=read('index.html'),sw=read('sw.js');assert.ok(h.includes('name="roster-release" content="22"'));
- for(const match of h.matchAll(/(?:src|href)="\.\/([^"]+\.(?:js|css))([^"]*)"/g))assert.equal(match[2],'?v=22',match[1]);
- assert.ok(sw.includes("const RELEASE='22'"));assert.ok(sw.includes("cache:'no-cache'"));assert.ok(sw.includes('cache.match(fallback)'));assert.ok(read('studio.js').includes('function mobileMenu()'));
+ const h=read('index.html'),sw=read('sw.js');assert.ok(h.includes('name="roster-release" content="23"'));
+ for(const match of h.matchAll(/(?:src|href)="\.\/([^"]+\.(?:js|css))([^"]*)"/g))assert.equal(match[2],'?v=23',match[1]);
+ assert.ok(sw.includes("const RELEASE='23'"));assert.ok(sw.includes("cache:'no-cache'"));assert.ok(sw.includes('cache.match(fallback)'));assert.ok(read('studio.js').includes('function mobileMenu()'));
 });
 test('development trends only compare the same metric and measurement unit',()=>{
  const trend=studio.performanceTrend([{metric:'Velocity',value:'85 mph',date:'2027-04-01'},{metric:'Velocity',value:'87 mph',date:'2027-04-02'},{metric:'Velocity',value:'140 km/h',date:'2027-03-31'},{metric:'Sprint',value:'5 s',date:'2027-03-30'}]);
@@ -99,7 +99,7 @@ test('presentation entry keeps its optional files separate and available offline
  assert.ok(entry.includes('<body data-present>'));
  assert.ok(!home.includes('presentation.js')&&!home.includes('presentation.css'));
  for(const file of ['presentation.js','presentation.css']){
-  assert.ok(entry.includes(file+'?v=22')&&sw.includes(file+'?v=22'));
+  assert.ok(entry.includes(file+'?v=23')&&sw.includes(file+'?v=23'));
  }
  assert.ok(entry.indexOf('presentation.js')<entry.indexOf('roster.js'));
  assert.ok(sw.includes('./present.html'));

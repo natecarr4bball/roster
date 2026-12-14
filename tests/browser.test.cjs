@@ -116,7 +116,7 @@ test('Studio coach planning, program directory and pagination work',{timeout:900
 
 test('phone menus expose all new athlete and coach tools on mobile WebKit',{timeout:120000},async()=>{
  const browser=await webkit.launch();try{const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});const p=await context.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
- await p.goto(base+'#home');await p.locator('.st-mobile-launch a[href="#dashboard"]').click();await p.locator('.st-mobile-shortcuts').waitFor();assert.equal(await p.locator('meta[name="roster-release"]').getAttribute('content'),'22');
+ await p.goto(base+'#home');await p.locator('.st-mobile-launch a[href="#dashboard"]').click();await p.locator('.st-mobile-shortcuts').waitFor();assert.equal(await p.locator('meta[name="roster-release"]').getAttribute('content'),'23');
  for(const hash of ['analytics','development','library','calendar','guardian','admin-demo','coach','coach-planning','coach-program','coach-team','coach-jobs','coach-compare','dashboard']){
    await p.locator('.st-mobile-nav [data-studio="mobile-menu"]').click();await p.locator('#modal .st-mobile-menu a[href="#'+hash+'"]').click();await p.waitForURL(url=>url.hash==='#'+hash);await p.locator('.st-release-note').waitFor();assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth<=3),hash+' overflow');
  }
@@ -128,8 +128,8 @@ test('phone menus expose all new athlete and coach tools on mobile WebKit',{time
 test('online phone refresh bypasses a stale cached shell and offline version still works',{timeout:60000},async()=>{
  const browser=await chromium.launch();try{const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});const p=await context.newPage();
  await p.goto(base+'#dashboard');await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
- const original=await p.evaluate(async()=>{const name=(await caches.keys()).find(k=>k.endsWith('v22-present'));const c=await caches.open(name),key=new URL('index.html',location.href);const response=await c.match(key);const html=await response.text();await c.put(key,new Response('<html><body>Old cache</body></html>',{headers:{'Content-Type':'text/html'}}));return {name,html};});
- await p.reload();await p.locator('.st-mobile-shortcuts').waitFor();assert.equal(await p.locator('meta[name="roster-release"]').getAttribute('content'),'22');
+ const original=await p.evaluate(async()=>{const name=(await caches.keys()).find(k=>k.endsWith('v23-present'));const c=await caches.open(name),key=new URL('index.html',location.href);const response=await c.match(key);const html=await response.text();await c.put(key,new Response('<html><body>Old cache</body></html>',{headers:{'Content-Type':'text/html'}}));return {name,html};});
+ await p.reload();await p.locator('.st-mobile-shortcuts').waitFor();assert.equal(await p.locator('meta[name="roster-release"]').getAttribute('content'),'23');
  await p.evaluate(async({name,html})=>{const c=await caches.open(name);await c.put(new URL('index.html',location.href),new Response(html,{headers:{'Content-Type':'text/html'}}));},original);
  await context.setOffline(true);await p.reload();await p.locator('.st-mobile-nav [data-studio="mobile-menu"]').click();await p.locator('#modal .st-menu-link[href="#coach-planning"]').click();await p.getByRole('heading',{name:'Build the next roster.'}).waitFor();await context.close();
  }finally{await browser.close();}
@@ -467,4 +467,42 @@ test('phone presentation works offline including reset, the animated close and e
   await p.locator('.leave').tap();await p.locator('.present-start').waitFor();
   assert.equal(await p.evaluate(()=>sessionStorage.getItem('roster-presentation-1')),null);
  }finally{await b.close()}
+});
+
+test('the Roster mark and base styles survive empty CDN responses and a stale homepage',{timeout:60000},async()=>{
+ const browser=await chromium.launch();
+ try{
+  const ctx=await browser.newContext({viewport:{width:650,height:850}});
+  let stale=false,retries=0,oldLogo=0;
+  await ctx.route('**/*',async route=>{
+   const url=new URL(route.request().url());
+   if(stale&&url.pathname==='/')return route.fulfill({contentType:'text/html',body:'<title>Old Roster</title>'});
+   if(url.pathname==='/roster-logo.webp'){oldLogo++;return route.fulfill({contentType:'image/webp',body:''})}
+   if(url.pathname==='/styles.css'){
+    if(!url.searchParams.has('retry'))return route.fulfill({contentType:'text/css',body:''});
+    retries++;
+   }
+   return route.continue();
+  });
+  const p=await ctx.newPage();
+  p.setDefaultTimeout(12000);
+  const check=async()=>{
+   await p.locator('.tl-nav .brand img').evaluate(img=>img.decode());
+   assert.ok(await p.locator('.tl-nav .brand img').evaluate(img=>img.naturalWidth>0));
+   await p.waitForFunction(()=>getComputedStyle(document.querySelector('.tl-nav .brand')).textDecorationLine==='none');
+  };
+  await p.goto(base+'index.html?v=23#home');
+  await check();
+  assert.ok(retries>0);
+  await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
+  const bytes=await p.evaluate(async()=>{
+   const cache=await caches.open((await caches.keys()).find(k=>k.endsWith('v23-present')));
+   return (await (await cache.match('./styles.css?v=23')).text()).length;
+  });
+  assert.ok(bytes>0);
+  stale=true;
+  await p.goto(base);await check();
+  await ctx.setOffline(true);await p.reload();await check();
+  assert.equal(oldLogo,0);
+ }finally{await browser.close()}
 });

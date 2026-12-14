@@ -1,6 +1,6 @@
 # Roster
 
-[Open Roster](https://natecarr4bball.github.io/roster/) · [Start the presentation](https://natecarr4bball.github.io/roster/present.html?start#home)
+[Open Roster](https://natecarr4bball.github.io/roster/index.html?v=23#home) · [Start the presentation](https://natecarr4bball.github.io/roster/present.html?start&v=23#home)
 
 Roster is a classroom recruiting demo by Nathan Carr and Luke Spicer. Use fictional details only. All recruiting activity, contacts, permissions, payments and applications are simulated. Changes stay in the browser.
 
@@ -12,7 +12,7 @@ Choose **Take the tour** to select a player and college, save an evaluation and 
 
 ## Development
 
-GitHub Pages serves the root of `presentation-demo`. This release uses the website files from Roster V2 build `974ce68`. Run `node scripts/preview.cjs 8027` to try the site locally at [localhost](http://127.0.0.1:8027/roster/). The checked-in site needs no runtime dependencies.
+GitHub Pages serves the root of `presentation-demo`. This release uses the website files from Roster V2 build `164823b`. Run `node scripts/preview.cjs 8027` to try the site locally at [localhost](http://127.0.0.1:8027/roster/). The checked-in site needs no runtime dependencies.
 
 Edit the source modules named in `scripts/pack.cjs` and rebuild `roster.js` and `present.html` when changing the bundle or the base HTML. The presenter also loads `presentation.css` and `presentation.js`. Keep the asset versions and service worker cache consistent.
 

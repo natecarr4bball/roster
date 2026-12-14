@@ -1,6 +1,12 @@
 /* Mount once, after the athlete, recruiting and Studio views have registered. */
 'use strict';
 (function(){
+ // A CDN can return a successful but empty stylesheet. Retry once at a fresh URL.
+ if(location.protocol!=='file:'){
+  for(const link of document.querySelectorAll('link[rel=stylesheet][href^="./"]')){
+   if(!link.sheet?.cssRules.length)link.href+='&retry=1';
+  }
+ }
  if(show){
   show.diagram=Threadline.diagram;
   show.assessment=id=>state.studio?.assessments[id];
