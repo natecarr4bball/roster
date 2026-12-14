@@ -5,7 +5,7 @@ const fs=require('node:fs/promises');
 const path=require('node:path');
 const {chromium,webkit}=require('playwright');
 const root=path.resolve(__dirname,'..');
-const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp','.ttf':'font/ttf','.webmanifest':'application/manifest+json'};
+const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp','.ttf':'font/ttf','.woff2':'font/woff2','.webmanifest':'application/manifest+json','.svg':'image/svg+xml'};
 let server,base;
 test.before(async()=>{server=http.createServer(async(req,res)=>{try{const url=new URL(req.url,'http://localhost');const name=url.pathname==='/'?'index.html':decodeURIComponent(url.pathname.slice(1));const file=path.resolve(root,name);if(!file.startsWith(root+path.sep))throw Error('outside root');res.setHeader('Content-Type',mime[path.extname(file)]||'application/octet-stream');res.end(await fs.readFile(file));}catch{res.statusCode=404;res.end('Not found');}});await new Promise(r=>server.listen(0,'127.0.0.1',r));base='http://127.0.0.1:'+server.address().port+'/';});
 test.after(async()=>{if(server)await new Promise(r=>server.close(r));});
@@ -14,8 +14,8 @@ async function flow(browserType,mobile){
  try{
  const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1440,height:900},isMobile:mobile,hasTouch:mobile,serviceWorkers:'block'});
  const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
- async function route(hash,heading){await page.goto(base+'#'+hash);await page.waitForFunction(h=>document.querySelector('h1')?.textContent.includes(h),heading);assert.ok((await page.locator('h1').first().innerText()).includes(heading));}
- await route('coach-search','Find the next fit');
+ async function route(hash,heading){await page.goto(base+'#'+hash);await page.waitForFunction(h=>document.querySelector('h1')?.textContent.includes(h),heading);assert.ok((await page.locator('h1').first().textContent()).includes(heading));}
+ await route('coach-search','Find the next fit');if(mobile)await page.locator('.tl-advanced summary').click();
  await page.locator('[data-rw-filter="sport"]').selectOption('Baseball');assert.ok(await page.locator('#rw-results .rw-recruit').count()>2);
  await page.locator('#rw-search').fill('LHP');assert.equal(await page.locator('#rw-results .rw-recruit').count(),1);
  await page.locator('#rw-results [data-rw="save"]').click();
@@ -116,7 +116,7 @@ test('Studio coach planning, program directory and pagination work',{timeout:900
 
 test('phone menus expose all new athlete and coach tools on mobile WebKit',{timeout:120000},async()=>{
  const browser=await webkit.launch();try{const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});const p=await context.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
- await p.goto(base+'#home');await p.locator('.st-mobile-launch a[href="#dashboard"]').click();await p.locator('.st-mobile-shortcuts').waitFor();assert.equal(await p.locator('meta[name="roster-release"]').getAttribute('content'),'17');
+ await p.goto(base+'#home');await p.locator('.st-mobile-launch a[href="#dashboard"]').click();await p.locator('.st-mobile-shortcuts').waitFor();assert.equal(await p.locator('meta[name="roster-release"]').getAttribute('content'),'22');
  for(const hash of ['analytics','development','library','calendar','guardian','admin-demo','coach','coach-planning','coach-program','coach-team','coach-jobs','coach-compare','dashboard']){
    await p.locator('.st-mobile-nav [data-studio="mobile-menu"]').click();await p.locator('#modal .st-mobile-menu a[href="#'+hash+'"]').click();await p.waitForURL(url=>url.hash==='#'+hash);await p.locator('.st-release-note').waitFor();assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth<=3),hash+' overflow');
  }
@@ -128,9 +128,343 @@ test('phone menus expose all new athlete and coach tools on mobile WebKit',{time
 test('online phone refresh bypasses a stale cached shell and offline version still works',{timeout:60000},async()=>{
  const browser=await chromium.launch();try{const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});const p=await context.newPage();
  await p.goto(base+'#dashboard');await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
- const original=await p.evaluate(async()=>{const name=(await caches.keys()).find(k=>k.endsWith('v17-mobile'));const c=await caches.open(name),key=new URL('index.html',location.href);const response=await c.match(key);const html=await response.text();await c.put(key,new Response('<html><body>Old cache</body></html>',{headers:{'Content-Type':'text/html'}}));return {name,html};});
- await p.reload();await p.locator('.st-mobile-shortcuts').waitFor();assert.equal(await p.locator('meta[name="roster-release"]').getAttribute('content'),'17');
+ const original=await p.evaluate(async()=>{const name=(await caches.keys()).find(k=>k.endsWith('v22-present'));const c=await caches.open(name),key=new URL('index.html',location.href);const response=await c.match(key);const html=await response.text();await c.put(key,new Response('<html><body>Old cache</body></html>',{headers:{'Content-Type':'text/html'}}));return {name,html};});
+ await p.reload();await p.locator('.st-mobile-shortcuts').waitFor();assert.equal(await p.locator('meta[name="roster-release"]').getAttribute('content'),'22');
  await p.evaluate(async({name,html})=>{const c=await caches.open(name);await c.put(new URL('index.html',location.href),new Response(html,{headers:{'Content-Type':'text/html'}}));},original);
  await context.setOffline(true);await p.reload();await p.locator('.st-mobile-nav [data-studio="mobile-menu"]').click();await p.locator('#modal .st-menu-link[href="#coach-planning"]').click();await p.getByRole('heading',{name:'Build the next roster.'}).waitFor();await context.close();
  }finally{await browser.close();}
+});
+
+test('Threadline jersey and scouting story are interactive without changing local demo state',{timeout:60000},async()=>{
+ const browser=await chromium.launch();try{const p=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce'});const errors=[];p.on('pageerror',e=>errors.push(e.message));
+ await p.goto(base+'#home');await p.locator('#tl-jersey').scrollIntoViewIfNeeded();await p.locator('.tl-canvas-ready').waitFor();assert.ok(await p.getByRole('heading',{name:/Put your game out there/i}).isVisible());
+ const canvas=p.locator('#tl-jersey'),before=await canvas.evaluate(c=>c.toDataURL());await canvas.focus();await p.keyboard.press('ArrowRight');await p.waitForFunction(old=>document.querySelector('#tl-jersey').toDataURL()!==old,before);
+ const saved=await p.evaluate(()=>localStorage.getItem('roster-demo-v1'));await p.locator('#tl-athlete-select').selectOption('walker');assert.ok((await p.locator('#tl-athlete-data').textContent()).includes('Avery Walker'));assert.equal(await p.evaluate(()=>localStorage.getItem('roster-demo-v1')),saved);
+ await p.locator('#tl-inspect').click();await p.locator('#rw-results .rw-recruit').filter({hasText:'Avery Walker'}).waitFor();assert.equal(await p.locator('#rw-results .rw-recruit').count(),1);assert.deepEqual(errors,[]);
+ }finally{await browser.close();}
+});
+
+test('Threadline sample card export retains PNG download and privacy boundaries',{timeout:45000},async()=>{
+ const browser=await chromium.launch();try{const page=await browser.newPage({acceptDownloads:true,serviceWorkers:'block'});await page.goto(base+'#profile');await page.locator('[data-action="export-card"]').first().click();const link=page.locator('#card-export-preview a[download]');await link.waitFor({timeout:10000});assert.ok((await link.getAttribute('download')).endsWith('-roster-card.png'));assert.ok((await page.locator('#card-export-preview img').getAttribute('src')).startsWith('blob:'));const download=page.waitForEvent('download');await link.click();assert.ok((await download).suggestedFilename().endsWith('.png'));}finally{await browser.close();}
+});
+
+test('readiness opens the real form, validates links and preserves a local photo and featured clip', {timeout:60000},async()=>{
+ const browser=await chromium.launch();
+ try{
+  const p=await browser.newPage({serviceWorkers:'block',viewport:{width:375,height:812},hasTouch:true,isMobile:true});
+  await p.goto(base+'#dashboard');
+  await p.locator('.kit-progress [data-action="add-highlight"]').tap();
+  const form=p.locator('#highlight-form');
+  await form.locator('[name="title"]').fill('Example reel');
+  await form.locator('[name="url"]').fill('http://example.com/sample.mp4');
+  await form.locator('[type=submit]').click();
+  assert.match(await p.locator('#highlight-error').textContent(),/HTTPS/);
+  await form.locator('[name="url"]').fill('https://example.com/sample.mp4');
+  await form.locator('[type=submit]').click();
+  assert.equal(await p.locator('.kit-track').getAttribute('aria-valuenow'),'100');
+  await p.goto(base+'#profile');
+  await p.locator('#athlete-photo').setInputFiles(path.join(root,'icon-192.png'));
+  await p.locator('.ticket-portrait img[src^="data:image/jpeg"]').waitFor();
+  await p.locator('[data-action=feature-highlight][data-index="1"]').click();
+  await p.reload();
+  assert.equal(await p.locator('.ticket-portrait img[src^="data:image/jpeg"]').count(),1);
+  assert.equal(await p.locator('[data-action=feature-highlight]').first().getAttribute('data-index'),'1');
+  await p.locator('[data-action="remove-photo"]').click();
+  await p.locator('.ticket-portrait img[src$="ellis-23.webp"]').waitFor();
+  await p.locator('.reel-poster[data-index="0"]').click();
+  assert.ok(await p.locator('dialog .demo-pitch').isVisible());
+ }finally{await browser.close()}
+});
+
+test('touch rotation, pause, offscreen drawing and keyboard reset', {timeout:60000},async()=>{
+ const b=await chromium.launch();
+ try{
+  const p=await b.newPage({serviceWorkers:'block',viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+  await p.addInitScript(()=>{
+   const draw=CanvasRenderingContext2D.prototype.putImageData;
+   window.framesDrawn=0;
+   CanvasRenderingContext2D.prototype.putImageData=function(...args){
+    if(this.canvas.id==='tl-jersey')window.framesDrawn++;
+    return draw.apply(this,args);
+   };
+  });
+  await p.goto(base);
+  await p.waitForSelector('.tl-canvas-ready');
+  const canvas=p.locator('#tl-jersey'),pause=p.locator('[data-tl=pause]');
+  await pause.tap();await p.waitForTimeout(150);
+  const snapshot=()=>canvas.evaluate(c=>c.toDataURL('image/webp',.35));
+  async function still(){
+   await p.waitForTimeout(170);
+   const n=await p.evaluate(()=>window.framesDrawn);
+   await p.waitForTimeout(300);
+   assert.equal(await p.evaluate(()=>window.framesDrawn),n);
+  }
+  await still();
+  await canvas.press('Home');await p.waitForTimeout(150);const start=await snapshot();
+  const cdp=await p.context().newCDPSession(p);
+  const touch=(type,x)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:x?[{x,y:218}]:[]});
+  await touch('touchStart',158);await touch('touchMove',197);await touch('touchMove',275);await touch('touchEnd');
+  await p.waitForTimeout(170);assert.ok(await snapshot()!==start);
+  await canvas.press('Home');await p.waitForTimeout(150);assert.ok(await snapshot()===start);
+  await pause.tap();await p.locator('[data-action=about]').tap();await still();
+  // The resumed jersey can settle in one frame, before press() resolves.
+  const n=await p.evaluate(()=>window.framesDrawn);
+  await p.keyboard.press('Escape');
+  await p.waitForFunction(n=>window.framesDrawn>n,n);
+  await p.locator('.tl-bottom a').tap();await p.waitForTimeout(1400);await still();
+  await p.locator('#tl-athlete-select').selectOption('james');
+  await p.locator('#tl-inspect').tap();await p.locator('[data-player=james]').waitFor();
+  assert.equal(await p.locator('#rw-results .rw-player').count(),1);
+ }finally{await b.close()}
+});
+
+test('compare shared statistics directly from the shortlist and keep stage changes', {timeout:45000},async()=>{
+ const b=await chromium.launch();
+ try{
+  const p=await b.newPage({serviceWorkers:'block',viewport:{width:430,height:932}});
+  await p.goto(base+'#coach-search?sport=Soccer');
+  assert.match(await p.locator('.active-filters').innerText(),/Soccer/);
+  const ids=await p.locator('#rw-results .rw-player').evaluateAll(rows=>rows.filter(row=>row.innerText.includes('goals')).slice(0,2).map(row=>row.dataset.player));
+  assert.equal(ids.length,2);
+  for(const id of ids)await p.locator(`[data-rw="save"][data-id="${id}"]`).click();
+  await p.goto(base+'#coach-list');
+  for(const id of ids)await p.locator(`.rw-board [data-rw="compare"][data-id="${id}"]`).click();
+  await p.locator('[data-rw-stage="ellis"]').selectOption('Visit planned');
+  await p.locator('.compare-strip a').click();await p.locator('.stat-diff').waitFor();
+  assert.match(await p.locator('.stat-diff').first().textContent(),/goals/);
+  await p.reload();assert.equal(await p.locator('.rw-compare thead th').count(),3);
+  await p.goto(base+'#coach-list');assert.equal(await p.locator('[data-rw-stage=ellis]').inputValue(),'Visit planned');
+ }finally{await b.close()}
+});
+
+test('mobile tour, sample tools and role handoff stay independent of saved work',{timeout:90000},async()=>{
+ const browser=await webkit.launch();
+ try{
+  const p=await browser.newPage({viewport:{width:375,height:812},isMobile:true,hasTouch:true,serviceWorkers:'block',reducedMotion:'reduce'});
+  const errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(8500);
+  await p.goto(base+'#home');
+  const tap=selector=>p.locator(selector).tap();
+  const state=()=>p.evaluate(()=>localStorage.getItem('roster-demo-v1'));
+  const original=await state();
+  await tap('.tour-nav [data-kit=tour]');
+  await p.locator('#tour-person').selectOption('walker');
+  await tap('[data-kit=next]');
+  assert.ok(await p.locator('.tour-play svg').isVisible());
+  for(let i=0;i<3;i++)await tap('[data-kit=next]');
+  assert.equal(await p.locator('.walk-name').isVisible(),true);
+  assert.equal(await p.locator('.walk-name').innerText(),'Avery Walker');
+  await p.locator('.walk [name=skill]').selectOption('5');
+  await tap('[data-kit=next]');
+  assert.match(await p.locator('.walk').innerText(),/Skill 5\/5/);
+  await tap('[data-kit=next]');
+  assert.match(await p.locator('.walk').innerText(),/Avery Walker is on the tour shortlist/);
+  await tap('[data-kit=next]');
+  await tap('.tryout .turn-card');
+  assert.equal(await p.locator('.tryout .turn-card').getAttribute('aria-pressed'),'true');
+  await tap('[data-kit=sample-ink][data-key="2"]');
+  await tap('[data-kit=tab][data-key="1"]');
+  await tap('[data-kit=region-sample][data-key=MI]');
+  assert.match(await p.locator('#sample-schools').innerText(),/Great Lakes/);
+  await tap('[data-kit=tab][data-key="2"]');
+  await p.locator('#sample-versus').selectOption({index:2});
+  assert.equal(await p.locator('#sample-diff .scale').count(),4);
+  assert.equal(await state(),original);
+  assert.deepEqual(errors,[]);
+ }finally{await browser.close()}
+});
+
+test('player card finishes, clip review, geographic filters, visits and season history',{timeout:90000},async()=>{
+ const browser=await chromium.launch();
+ try{
+  const p=await browser.newPage({viewport:{width:1440,height:900},serviceWorkers:'block'});
+  p.setDefaultTimeout(7000);
+  const errors=[];p.on('pageerror',e=>errors.push(e.message));
+  const route=r=>p.goto(base+'#'+r);
+  await route('dashboard');
+  await p.locator('.stadium-portrait').click();
+  await p.locator('[data-kit=ink][data-key="1"]').click();
+  await p.locator('.turn-card').press('Enter');
+  assert.equal(await p.locator('.turn-card').getAttribute('aria-pressed'),'true');
+  await p.keyboard.press('Escape');await p.reload();
+  assert.equal(await p.locator('.stadium-header').getAttribute('data-ink'),'1');
+  await p.locator('.film-still').click();
+  await p.locator('[data-kit=film]').click();
+  await p.waitForFunction(()=>+document.querySelector('.film input').value>50);
+  await p.locator('[data-kit=film]').click();
+  await p.locator('.film input').press('End');
+  assert.match(await p.locator('.film').innerText(),/Pass into space/);
+  await p.keyboard.press('Escape');
+  await route('colleges');
+  await p.locator('[data-kit=map][data-key="1"]').click();
+  const ohio=p.locator('.territory [data-kit=region-school][data-key=OH]');
+  await ohio.press('Enter');
+  assert.equal(await ohio.evaluate(el=>el.matches('[aria-pressed=true]:focus-visible')&&getComputedStyle(el).outlineWidth==='3px'),true);
+  const list=await p.locator('.colleges-grid article').allTextContents();
+  assert.ok(list.length&&list.every(t=>t.includes('OH')));
+  await route('journey');await p.locator('.time-line button').first().click();
+  await p.locator('#st-school-detail [name=visit]').fill('2028-05-08');
+  await p.locator('#st-school-detail button[type=submit]').click();
+  await p.locator('.time-line').getByText('Campus visit',{exact:true}).first().waitFor();
+  await route('stats');
+  for(const v of ['15','17']){
+   await p.locator('#rw-stats [name=s0]').fill(v);
+   await p.locator('#rw-stats button').click();
+  }
+  await p.reload();
+  assert.equal(await p.locator('.season-plot circle').count(),2);
+  assert.equal(await p.locator('.season strong').textContent(),'17');
+  assert.deepEqual(errors,[]);
+ }finally{await browser.close()}
+});
+
+test('coach drawer, ratings, draggable stage board, formation and territories',{timeout:90000},async()=>{
+ const browser=await chromium.launch();
+ try{
+  const p=await browser.newPage({viewport:{width:1440,height:900},serviceWorkers:'block'});
+  p.setDefaultTimeout(7500);
+  const errors=[];p.on('pageerror',e=>errors.push(e.message));
+  await p.goto(base+'#coach-search');
+  await p.locator('#rw-search').fill('Jordan Ellis');
+  await p.locator('[data-rw=profile][data-id=ellis]').click();
+  await p.locator('#kit-report [name=skill]').selectOption('4');
+  await p.locator('#kit-report [name=academics]').selectOption('2');
+  await p.locator('#kit-report [name=fit]').selectOption('5');
+  await p.locator('#kit-report textarea').fill('Private rating note');
+  await p.locator('#modal [data-rw=save]').click();
+  assert.equal(await p.locator('#kit-report textarea').inputValue(),'Private rating note');
+  await p.locator('#kit-report button').click();
+  await p.keyboard.press('Escape');
+  assert.equal(await p.locator('#rw-search').inputValue(),'Jordan Ellis');
+  await p.goto(base+'#coach-list');
+  await p.locator('[data-prospect=ellis]').dragTo(p.locator('[data-stage=Watching]'));
+  await p.reload();
+  assert.equal(await p.locator('[data-rw-stage=ellis]').inputValue(),'Watching');
+  await p.locator('.rw-board [data-rw=profile]').first().click();
+  assert.equal(await p.locator('#kit-report [name=skill]').inputValue(),'4');
+  assert.equal(await p.locator('#kit-report [name=academics]').inputValue(),'2');
+  assert.equal(await p.locator('#kit-report [name=fit]').inputValue(),'5');
+  assert.equal(await p.locator('#kit-report textarea').inputValue(),'Private rating note');
+  await p.keyboard.press('Escape');
+  await p.goto(base+'#coach-planning');
+  await p.locator('#st-planning-sport').selectOption('Soccer');
+  await p.locator('[data-kit=unit][data-key="1"]').click();
+  await p.locator('[data-unit="1"] [data-rw=team]').first().click();
+  assert.match(await p.locator('[data-unit="1"]').innerText(),/1 on team/);
+  await p.locator('[data-kit=region-coach][data-key=MI]').click();
+  await p.waitForURL(url=>url.hash.includes('region=MI'));
+  assert.equal(await p.locator('[data-rw-filter=sport]').inputValue(),'Soccer');
+  assert.equal(await p.locator('[data-rw-filter=region]').inputValue(),'MI');
+  assert.deepEqual(errors,[]);
+ }finally{await browser.close()}
+});
+
+test('presentation tour hands each player, program and grades to an isolated board',{timeout:120000},async()=>{
+ const b=await chromium.launch();
+ try{
+  const p=await b.newPage({viewport:{width:1280,height:650},reducedMotion:'reduce',serviceWorkers:'block'});
+  const errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(8000);
+  await p.goto(base+'#home');
+  const saved=JSON.stringify({version:1,profile:{name:'Saved sample'},workspace:{notes:{walker:'Keep this note'}}});
+  await p.evaluate(s=>localStorage.setItem('roster-demo-v1',s),saved);
+  const intact=async()=>assert.equal(await p.evaluate(()=>localStorage.getItem('roster-demo-v1')),saved);
+  for(const [id,name,sport] of [['ellis','Jordan Ellis','Soccer'],['walker','Avery Walker','Baseball'],['james','Morgan James','Basketball']]){
+   await p.goto(base+'#home');
+   if(id!=='walker')await p.locator('.present-start').click();
+   await p.locator('.tour-nav [data-kit=tour]').click();
+   await p.locator('#tour-person').selectOption(id);
+   const next=p.locator('[data-kit=next]');
+   await next.click();await next.click();
+   const school=p.locator('#tour-school');await school.selectOption({index:1});
+   const program=await school.locator('option:checked').innerText();
+   await next.click();await next.click();
+   for(const [k,v] of [['skill','4'],['academics','2'],['fit','5']])await p.locator('.walk [name='+k+']').selectOption(v);
+   await next.click();await next.click();
+   await p.locator('.walk a[href$="#coach-list"]').click();
+   const card=p.locator('[data-prospect='+id+']');
+   await card.waitFor();
+   assert.ok((await card.innerText()).includes(program));
+   assert.equal(await card.locator('select').inputValue(),'Shortlisted');
+   await p.reload();
+   await card.locator('[data-rw=profile]').click();
+   assert.deepEqual(await p.locator('#kit-report select').evaluateAll(els=>els.map(e=>e.value)),['4','2','5']);
+   await p.keyboard.press('Escape');
+   const scenes=p.locator('.present-bar select');
+   await scenes.selectOption('2');await p.locator('.stadium-copy').waitFor();
+   assert.equal(await p.locator('.stadium-copy h1').textContent(),name);
+   await p.locator('.film-still').click();await p.locator('.film input').press('End');
+   await p.waitForFunction(()=>document.querySelector('.film output')?.textContent==='0:12');
+   await p.keyboard.press('Escape');
+   await scenes.selectOption('4');await p.waitForURL(url=>url.hash.startsWith('#coach-search'));
+   await p.locator('[data-player='+id+']').waitFor();
+   assert.equal(await p.locator('#rw-search').inputValue(),name);
+   await scenes.selectOption('7');await p.locator('#st-planning-sport').waitFor();
+   assert.equal(await p.locator('#st-planning-sport').inputValue(),sport);
+   await intact();
+   await p.locator('.start-over').click();await p.waitForURL(url=>url.hash==='#home'&&!url.search);
+   await p.locator('.present-bar').waitFor();
+   await scenes.selectOption('5');await p.locator('.rw-board').waitFor();
+   assert.equal(await p.locator('[data-prospect=ellis]').count(),0);
+   assert.ok(await p.locator('[data-prospect]').count()>=4);
+   await scenes.selectOption('4');
+   await p.locator('[data-player=ellis] [data-rw=save]').click();
+   await p.locator('#advance').click();
+   const first=p.locator('[data-prospect]').first();
+   assert.equal(await first.getAttribute('data-prospect'),'ellis');
+   assert.ok(await first.locator('.present-grade').evaluate(g=>g.getBoundingClientRect().bottom<=innerHeight));
+   await p.locator('.leave').click();await p.locator('.present-start').waitFor();
+   await p.locator('.tl-roles a[href="#dashboard"]').click();await p.locator('.stadium-copy').waitFor();
+   assert.equal(await p.locator('.stadium-copy h1').textContent(),'Saved sample');
+   await intact();
+  }
+  assert.deepEqual(errors,[]);
+ }finally{await b.close()}
+});
+
+test('short projector and laptop windows keep the hero, tour and closing controls in view',{timeout:90000},async()=>{
+ const b=await chromium.launch();
+ try{
+  const p=await b.newPage({serviceWorkers:'block',reducedMotion:'reduce'});p.setDefaultTimeout(7000);
+  for(const [width,height] of [[1280,650],[1280,720],[1024,768],[1366,768],[1440,900]]){
+   await p.setViewportSize({width,height});
+   await p.goto(base+'present.html?start#home');await p.locator('.tl-canvas-ready').waitFor();
+   await p.evaluate(()=>document.fonts.ready);
+   assert.ok(await p.locator('.tl-bottom a,.tl-controls button').evaluateAll(els=>els.length===3&&els.every(e=>e.getBoundingClientRect().bottom<=innerHeight)));
+   await p.locator('.tour-nav [data-kit=tour]').click();
+   for(let i=0;i<7;i++){
+    const action=p.locator('[data-kit=next]');
+    assert.ok(await action.evaluate(el=>el.getBoundingClientRect().bottom<=el.closest('dialog').getBoundingClientRect().bottom),width+' step '+i);
+    await action.click();
+   }
+   await p.locator('.present-bar select').selectOption('9');
+   await p.locator('.finale .tl-canvas-ready').waitFor();
+   assert.match(await p.locator('h1').textContent(),/Beyond the stats/);
+   assert.ok(await p.locator('.finale .tl-controls').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight+1));
+  }
+ }finally{await b.close()}
+});
+
+test('phone presentation works offline including reset, the animated close and exit',{timeout:65000},async()=>{
+ const b=await chromium.launch();try{
+  const ctx=await b.newContext({viewport:{width:375,height:812},isMobile:true,hasTouch:true});
+  const p=await ctx.newPage();p.setDefaultTimeout(11000);
+  await p.goto(base+'#home');await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
+  await ctx.setOffline(true);
+  await p.locator('.present-start').tap();
+  await p.locator('.present-bar').waitFor();
+  await p.locator('#advance').tap();
+  await p.locator('#tl-athlete-select').selectOption('walker');
+  await p.locator('#advance').tap();await p.locator('.stadium-copy').waitFor();
+  assert.equal(await p.locator('.stadium-copy h1').textContent(),'Avery Walker');
+  await p.reload();await p.locator('.stadium-copy').waitFor();
+  assert.equal(await p.locator('.stadium-copy h1').textContent(),'Avery Walker');
+  await p.locator('.present-bar select').selectOption('9');
+  await p.locator('.finale .tl-canvas-ready').waitFor();
+  await p.locator('[data-tl=pause]').tap();
+  assert.equal(await p.locator('[data-tl=pause]').getAttribute('aria-pressed'),'true');
+  await p.locator('.start-over').tap();await p.locator('.tour-nav').waitFor();
+  await p.locator('.present-bar select').selectOption('2');await p.locator('.stadium-copy').waitFor();
+  assert.equal(await p.locator('.stadium-copy h1').textContent(),'Jordan Ellis');
+  await p.locator('.leave').tap();await p.locator('.present-start').waitFor();
+  assert.equal(await p.evaluate(()=>sessionStorage.getItem('roster-presentation-1')),null);
+ }finally{await b.close()}
 });

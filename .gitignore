@@ -1,0 +1,8 @@
+node_modules/
+.DS_Store
+.taste-skill/
+.impeccable/review/
+Review/
+review-output/
+review-v2/
+review-present/

@@ -17,7 +17,14 @@
  const select=(name,values,current)=>'<select name="'+e(name)+'">'+opts(values,current)+'</select>';
  const textarea=(name,value='',max=240)=>'<textarea name="'+e(name)+'" maxlength="'+max+'">'+e(value)+'</textarea>';
  const submit=t=>'<button class="btn" type="submit">'+e(t)+'</button>';
- const panel=(title,body,kicker='')=>'<section class="panel st-panel"><div class="panel-header"><h2>'+e(title)+'</h2>'+ (kicker?'<span class="st-kicker">'+e(kicker)+'</span>':'')+'</div><div class="panel-content">'+body+'</div></section>';
+ const marks={
+   'Featured highlight':'M3 4h18v16H3z M10 8l6 4-6 4z M3 8h3m-3 4h3m-3 4h3M18 8h3m-3 4h3m-3 4h3',
+   'Upcoming dates':'M3 5h18v16H3z M7 3v4m10-4v4M3 10h18m-13 5 3 3 5-5',
+   'Your season at a glance':'M3 4v16h18M6 15l5-6 4 3 6-8m-5 0h5v5',
+   'College recommendations':'M2 10l10-6 10 6-10 5z M6 12v5l6 3 6-3v-5m3-2v7'
+ };
+ const mark=t=>Object.hasOwn(marks,t)?'<svg aria-hidden="true" class="kit-mark" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="'+marks[t]+'"/></svg>':'';
+ const panel=(title,body,kicker='')=>'<section class="panel st-panel"><div class="panel-header"><h2>'+mark(title)+e(title)+'</h2>'+ (kicker?'<span class="st-kicker">'+e(kicker)+'</span>':'')+'</div><div class="panel-content">'+body+'</div></section>';
  const metric=(label,value,sub='')=>'<div class="st-metric"><span>'+e(label)+'</span><strong>'+e(value)+'</strong><small>'+e(sub)+'</small></div>';
  const metrics=items=>'<div class="st-metrics">'+items.map(x=>metric(...x)).join('')+'</div>';
  const grid=(items)=>'<div class="st-grid">'+items.join('')+'</div>';
@@ -29,6 +36,7 @@
  const knownSchool=id=>schools.find(s=>s.id===id);
  const localWorkspace=()=>W.normalize(state.workspace);
  let planningSport='Baseball', libraryCategory='', selectedAthlete='walker';
+ if(show)show.plan=p=>{planningSport=p.sport;selectedAthlete=p.id};
  function logAction(text){const w=localWorkspace(),full=w.activity.length>=30;w.activity.unshift({text,date:new Date().toISOString()});w.activity=w.activity.slice(0,30);if(full)w.seen=Math.max(0,w.seen-1);state.workspace=w;}
  function commit(message,redraw=true){persist();if(redraw)render(true);if(message)toast(message);}
  function heading(route,ctx,title,sub){
@@ -40,15 +48,28 @@
  }
  function dashboard(){
    const w=localWorkspace(),s=S(),ready=C.readiness(state.profile,state.highlights,state.saved);
+   if(show&&state.highlights.some(h=>h.type==='sample')){
+    ready.items[1].done=true;
+    ready.score=ready.items.slice(0,4).filter(x=>x.done).length*25;
+   }
    const nextDates=[...w.events.map(v=>({title:v.title,date:v.date})),...state.saved.flatMap(id=>{const t=state.journeyTasks?.[id],d=s.schoolDetails[id],school=knownSchool(id);return [t?.due&&t.action?{title:t.action+' · '+school?.name,date:t.due}:null,d?.visit?{title:'Campus visit · '+school?.name,date:d.visit}:null].filter(Boolean);})].filter(v=>v.date>=today()).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,4);
    const matches=schools.map(x=>({school:x,fit:W.schoolFit(x,state.profile,w.preferences).score??0})).sort((a,b)=>b.fit-a.fit).slice(0,3);
-   const tasks=ready.items.filter(x=>!x.done).slice(0,3);
-   return '<section class="st-dashboard"><div class="st-section-head"><div><span class="st-kicker">RECRUITING COMMAND CENTER</span><h2>Make today count.</h2></div><span class="st-pill">Local demo</span></div>'+
-     metrics([['Readiness',ready.score+'%','Profile and recruiting steps'],['College shortlist',state.saved.length,'Saved locally'],['Upcoming plans',nextDates.length,'Next four scheduled items'],['Development goals',s.goals.filter(x=>x.done).length+'/'+s.goals.length,'Completed goals']])+
-     grid([panel('Priority actions',tasks.length?tasks.map((x,i)=>row((i+1)+'. '+x.name,'Recommended next step',link(x.route,'Open'))).join(''):empty('Your suggested steps are complete.'),'NEXT UP'),
-     panel('Upcoming dates',nextDates.length?nextDates.map(x=>row(x.title,dateLabel(x.date))).join(''):empty('Add a showcase, school visit or follow-up.'), 'CALENDAR')])+
-     grid([panel('College recommendations',can('pro')?matches.map(({school,fit})=>row(school.name,'Preference fit: '+fit+'% · Fictional program','<button type="button" class="btn light" data-action="college-detail" data-id="'+e(school.id)+'">View</button>')).join('')+link('matches','All matches'):empty('Detailed college fit is available in the Pro demo.')+link('plans','View plans'),'MATCHING'),
-     panel('Your season at a glance',row(state.profile.sport||'Your sport',state.profile.statLine||'Add your first statistics',link('stats','Edit'))+row('Personal benchmarks',s.performances.length+' recorded on this device',link('development','Track'))+row('Highlight library',state.highlights.length+' demo links',link('library','Organize')),'PERFORMANCE')])+
+   const required=ready.items.slice(0,4),next=required.find(x=>!x.done);
+   const action=next?next.route:'colleges';
+   const summary=`<section class="kit-progress">
+    <div><h2>Profile readiness</h2><strong>${ready.score}%</strong></div>
+    <div class="kit-track" role="progressbar" aria-label="Profile readiness" aria-valuenow="${ready.score}" aria-valuemin="0" aria-valuemax="100" style="--done:${ready.score}%"></div>
+    <p>${required.filter(x=>x.done).length} of 4 steps complete</p>
+    ${next===required[1]?`<button class="btn" data-action="add-highlight">${next.name} ${icon('arrow',18)}</button>`:`<a class="btn" href="#${action}">${next?next.name:'Explore colleges'} ${icon('arrow',18)}</a>`}
+    </section>`;
+   const clip=state.highlights[featuredHighlightIndex()];
+   return '<section class="st-dashboard"><div class="kit-row">'+athleteSummary()+summary+'</div>'+
+    '<div class="st-section-head"><h2>Make today count.</h2>'+link('calendar','Open calendar')+'</div>'+
+     '<div class="st-grid studio-home"><div>'+
+     panel('Featured highlight',clip?(clip.type==='sample'?'<button class="film-still" data-action="play-highlight" data-index="'+featuredHighlightIndex()+'" aria-label="Review illustrated clip"><img src="./field-play.svg" alt="">'+icon('play',32)+'</button>':'')+row(clip.title,clip.type==='sample'?'Sample play':'Player card','<button class="btn light" data-action="play-highlight" data-index="'+featuredHighlightIndex()+'">'+icon('play',16)+' Play</button>'):empty('Choose a highlight for your player card.')+link('profile','Add a highlight'))+
+     panel('Upcoming dates',nextDates.length?nextDates.map(x=>row(x.title,dateLabel(x.date))).join(''):empty('Add your next showcase, visit or follow-up.')+link('calendar','Add a date'))+'</div><div>'+
+     panel('Your season at a glance',Playbook.season()+row(state.profile.sport||'Your sport',state.profile.statLine||'Add your first statistics',link('stats','Edit'))+row('Development goals',s.goals.filter(g=>g.done).length+' of '+s.goals.length+' complete · '+s.performances.length+' benchmarks',link('development','Track'))+row('Highlight library',state.highlights.length+' demo links',link('library','Organize')),'PERFORMANCE')+
+     panel('College recommendations',can('pro')?matches.map(({school,fit})=>row(school.name,'Preference fit: '+fit+'% · Fictional program','<button type="button" class="btn light" data-action="college-detail" data-id="'+e(school.id)+'">View</button>')).join('')+link('matches','All matches'):empty('Detailed college fit is available in the Pro demo.')+link('plans','View plans'),'MATCHING')+'</div></div>'+
      '<div class="st-quick">'+link('analytics','Recruiting analytics')+link('calendar','Open calendar')+link('activity','Activity center')+link('guardian','Guardian preview')+'</div></section>';
  }
  function analytics(ctx){
@@ -81,7 +102,7 @@
    return heading('library',ctx,'Show your game.','Categorize existing highlight links by season, game, training or skill. Playback and plan limits remain in the original profile.')+
      '<div class="st-quick"><button class="btn" data-action="add-highlight">Add highlight link</button>'+link('profile','Manage profile highlights')+'</div>'+
      panel('Filter highlight library','<label class="field">Category<select id="st-library-filter">'+opt('','All categories',libraryCategory)+opts(C.categories,libraryCategory)+'</select></label>')+
-     (list.length?grid(list.map(({h,i,key,tag})=>panel(h.title,disclaimer(h.type==='sample'?'Illustrated sample video':'External link; opening contacts the provider.')+'<button class="btn light" data-action="play-highlight" data-index="'+i+'">Preview highlight</button>'+form('tag-'+i,field('Category','category',select('category',C.categories,tag.category))+field('Season or game','season',input('season',tag.season,'maxlength="30" placeholder="Spring 2027"'))+field('Skill or position','skill',input('skill',tag.skill,'maxlength="50" placeholder="Pitching mechanics"'))+submit('Save labels'),'data-st-tag="'+key+'"'),'HIGHLIGHT'))):panel('No matching highlights',empty('Add a sample highlight or select a different category.')));
+     (list.length?grid(list.map(({h,i,key,tag})=>panel(h.title,(h.type==='sample'?'<button class="film-still" data-action="play-highlight" data-index="'+i+'" aria-label="Review illustrated clip"><img src="./field-play.svg" alt="">'+icon('play',32)+'</button>':'<div class="film-source">'+icon('play',26)+e(highlightSource(h.url)?.kind||'Link')+'</div>')+disclaimer(h.type==='sample'?'Illustrated sample video':'External link; opening contacts the provider.')+'<button class="btn light" data-action="play-highlight" data-index="'+i+'">Preview highlight</button>'+form('tag-'+i,field('Category','category',select('category',C.categories,tag.category))+field('Season or game','season',input('season',tag.season,'maxlength="30" placeholder="Spring 2027"'))+field('Skill or position','skill',input('skill',tag.skill,'maxlength="50" placeholder="Pitching mechanics"'))+submit('Save labels'),'data-st-tag="'+key+'"'),'HIGHLIGHT'))):panel('No matching highlights',empty('Add a sample highlight or select a different category.')));
  }
  function guardian(ctx){
    const s=S(),next=state.saved.map(id=>({school:knownSchool(id),detail:s.schoolDetails[id]})).filter(x=>x.school&&x.detail?.visit);
@@ -96,7 +117,7 @@
  function admin(ctx){
    const s=S();return heading('admin-demo',ctx,'Safety operations preview.','Practice reviewing fictional reports. This is not a privileged administrative account.')+
      metrics([['Open cases',Object.values(s.reports).filter(x=>x==='Open').length,'Fictional queue'],['Reviewing',Object.values(s.reports).filter(x=>x==='Reviewing').length,'Local state'],['Resolved',Object.values(s.reports).filter(x=>x==='Resolved').length,'Local state']])+
-     panel('Sample moderation queue',C.reportExamples.map(r=>'<article class="st-report"><span class="st-kicker">'+e(r.category)+'</span><h3>'+e(r.title)+'</h3><p>'+e(r.detail)+'</p><label class="field">Example status<select data-st-report="'+r.id+'">'+opts(['Open','Reviewing','Resolved'],s.reports[r.id])+'</select></label></article>').join(''))+
+     panel('Sample moderation queue',C.reportExamples.map(r=>'<article class="st-report"><h3>'+e(r.title)+'</h3><p>'+e(r.category)+' · '+e(r.detail)+'</p><label class="field">Example status<select data-st-report="'+r.id+'">'+opts(['Open','Reviewing','Resolved'],s.reports[r.id])+'</select></label></article>').join(''))+
      panel('Fictional data catalog',metrics([['Athletes',W.recruits.length],['Colleges',schools.length],['Coach profiles',C.coaches.length],['Jobs',W.jobs.length]])+disclaimer('All records are illustrative. No account permissions, moderation actions or real athlete data exist in this demo.'));
  }
  function coachPlanning(ctx){
@@ -109,11 +130,12 @@
    return heading('coach-planning',ctx,'Build the next roster.','Plan recruiting needs, evaluations, prospect monitoring and visits using fictional records.')+
      '<label class="field st-sport-picker">Planning sport<select id="st-planning-sport">'+opts(C.sports,planningSport)+'</select></label>'+
      metrics([['Team list',roster.length,'For selected sport'],['Recruiting needs',needs.length,'Position targets'],['Watchlist',s.watch.length,'All sports'],['Scouting events',s.coachEvents.length,'Local calendar']])+
+     Playbook.formation(planningSport,positions,roster,needs)+
      grid([panel('Positional depth chart',positions.map(pos=>{const count=roster.filter(r=>r.position.toLowerCase()===pos.toLowerCase()),target=needs.find(n=>n.position.toLowerCase()===pos.toLowerCase())?.target||0;return row(pos,count.length+' players'+(target?' / '+target+' target':'')+(count.length?' · '+count.map(r=>r.name).join(', '):''),target?'<span class="st-pill">'+Math.max(0,target-count.length)+' open</span>':'');}).join('')+link('coach-team','Edit team list')),
      panel('Recruiting needs',form('need',field('Position','position',input('position','','required maxlength="60" placeholder="e.g. Pitcher"'))+field('Target players','target',input('target','2','type="number" min="1" max="30" step="1" required'))+submit('Save target'))+(needs.length?needs.map(n=>row(n.position,n.target+' target players',button('need-remove','Remove',n.id))).join(''):empty('No position targets yet.')))])+
      grid([panel('Structured evaluation',form('assessment',field('Fictional athlete','athlete','<select name="athlete" id="st-assessment-athlete">'+list.map(r=>opt(r.id,r.name+' · '+r.position,selectedAthlete)).join('')+'</select>')+['skill','academics','fit'].map(k=>field(k==='fit'?'Program fit':k==='skill'?'Skill':'Academic readiness',k,select(k,['1','2','3','4','5'],assessment[k]))).join('')+field('Scouting note','note',textarea('note',assessment.note,500))+submit('Save evaluation'))+button('watch-toggle',s.watch.includes(selectedAthlete)?'Remove from watchlist':'Add to watchlist',selectedAthlete)+disclaimer('Illustrative ratings are private local notes, not verified assessments.')),
      panel('Prospect watchlist',s.watch.length?s.watch.map(knownAthlete).filter(Boolean).map(r=>row(r.name,r.sport+' · '+r.region,button('watch-toggle','Remove',r.id))).join(''):empty('Add fictional athletes from the evaluation panel.'))])+
-     panel('Recruiting territories',[...new Set(W.recruits.map(r=>r.region))].sort().map(region=>row(region,W.recruits.filter(r=>r.region===region&&r.sport===planningSport).length+' sample prospects · '+planningSport,link('coach-search?region='+encodeURIComponent(region)+'&sport='+encodeURIComponent(planningSport),'Discover'))).join(''))+
+     panel('Recruiting territories',Playbook.coachMap(planningSport)+[...new Set(W.recruits.map(r=>r.region))].sort().map(region=>row(region,W.recruits.filter(r=>r.region===region&&r.sport===planningSport).length+' sample prospects · '+planningSport,link('coach-search?region='+encodeURIComponent(region)+'&sport='+encodeURIComponent(planningSport),'Discover'))).join(''))+
      grid([panel('Schedule a scouting event',form('coach-event',field('Event','title',input('title','','required maxlength="120"'))+field('Date','date',input('date',today(),'type="date" required'))+field('Type','kind',select('kind',['Visit','Scouting','Follow-up','Team'],'Visit'))+submit('Add event'))),
      panel('Coach calendar',s.coachEvents.length?s.coachEvents.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(v=>row(v.title,dateLabel(v.date)+' · '+v.kind,button('coach-event-remove','Remove',v.id))).join(''):empty('No scouting events planned.'))]);
  }
@@ -121,7 +143,7 @@
    const s=S(),c=C.coaches.find(x=>x.id===s.program)||C.coaches[0],school=knownSchool(c.school);
    return heading('coach-program',ctx,'Showcase your program.','Explore fictional coach profiles, school information and example program culture.')+
      panel('Coach directory','<label class="field">Sample coach profile<select id="st-program">'+C.coaches.map(v=>opt(v.id,v.name+' · '+v.sport,s.program)).join('')+'</select></label>','30 FICTIONAL PROFILES')+
-     '<section class="st-program-hero"><div><span class="st-kicker">FICTIONAL PROGRAM / '+e(school.division)+'</span><h2>'+e(school.name)+'</h2><p>'+e(school.city+', '+school.state)+' · '+e(c.sport)+'</p></div><span class="st-program-mark">'+e(school.initials)+'</span></section>'+
+     '<section class="st-program-hero"><div><h2>'+e(school.name)+'</h2><p>'+e(school.city+', '+school.state)+' · '+e(c.sport)+'</p><p>Fictional program · '+e(school.division)+'</p></div><span class="st-program-mark">'+e(school.initials)+'</span></section>'+
      grid([panel('Coach profile',row(c.name,c.role)+row('Program culture',c.culture)+row('Facility',c.facility)+row('Academic programs',school.major)),
      panel('Recruiting needs',s.needs.filter(n=>n.sport===c.sport).length?s.needs.filter(n=>n.sport===c.sport).map(n=>row(n.position,n.target+' local target players')).join('')+link('coach-planning','Update targets'):empty('No local recruiting targets for this sport.')+link('coach-planning','Plan needs'))])+
      panel('Program information',row('Campus',school.size)+row('Sports',school.sports.join(' · '))+'<button class="btn light" data-action="college-detail" data-id="'+e(school.id)+'">Explore college</button>'+disclaimer('Illustrative facilities, staff and culture are invented. No verified affiliation or real program listing.'));
@@ -168,21 +190,17 @@
    modal('Explore Roster','<div class="st-mobile-menu"><div class="st-menu-intro"><div><strong>Roster Studio · v'+e(release())+'</strong><p>Every athlete and coach tool, in one place.</p></div><span class="st-pill">Full demo</span></div><div class="st-menu-actions">'+button('search','Search Roster')+button('theme',s.theme==='dark'?'Light mode':'Dark mode')+button('refresh-demo','Refresh demo')+'</div>'+groups.map(([title,items])=>'<section class="st-menu-group"><h3>'+e(title)+'</h3><div class="st-menu-grid">'+items.map(([r,t,i])=>menuLink(r,t,i)).join('')+'</div></section>').join('')+disclaimer('All records are fictional. Refreshing does not erase local demo data.')+'</div>');
  }
  function enhanceMobile(route,app){
-   if(!app){
-     const landing=q('.landing'),header=landing?.querySelector('header');
-     if(header&&!landing.querySelector('.st-mobile-launch'))header.insertAdjacentHTML('afterend','<div class="st-mobile-launch"><span class="st-kicker">ROSTER STUDIO · V'+e(release())+'</span><div><a class="btn" href="#dashboard">Athlete demo '+icon('arrow',17)+'</a><a class="btn light" href="#coach">Coach demo '+icon('arrow',17)+'</a></div></div>');
-     return;
-   }
+   if(!app)return;
    const nav=q('.app-bottom-nav'),coach=route.startsWith('coach');
    if(nav&&!nav.classList.contains('st-mobile-nav')){
      nav.classList.add('st-mobile-nav');
      const items=coach?[['coach','Home','grid'],['coach-search','Find','search'],['coach-list','Saved','bookmark'],['coach-planning','Plan','clock']]:[['dashboard','Home','grid'],['colleges','Colleges','cap'],['journey','Journey','clock'],['messages','Messages','message']];
      const active=items.some(x=>x[0]===route);
-     nav.innerHTML=items.map(([r,t,i])=>'<a href="#'+r+'"'+(route===r?' class="active" aria-current="page"':'')+'>'+icon(i,22)+'<span>'+t+'</span></a>').join('')+'<button type="button" data-studio="mobile-menu" aria-haspopup="dialog" aria-label="Open all Roster tools" class="'+(!active?'active':'')+'">'+icon('grid',22)+'<span>Menu</span></button>';
+     nav.innerHTML=items.map(([r,t,i])=>'<a href="#'+r+'"'+(route===r?' class="active" aria-current="page"':'')+'>'+icon(i,22)+'<span>'+t+'</span></a>').join('')+'<button type="button" data-studio="mobile-menu" aria-haspopup="dialog" aria-label="Menu for all Roster tools" class="'+(!active?'active':'')+'">'+icon('grid',22)+'<span>Menu</span></button>';
    }
    if((route==='dashboard'||route==='coach')&&!q('.st-mobile-shortcuts')){
      const main=q('#main'),items=coach?[['coach-planning','Planning','clock'],['coach-program','Programs','cap'],['coach-team','Team','user'],['coach-jobs','Jobs','cap']]:[['analytics','Analytics','grid'],['development','Development','edit'],['library','Highlights','play'],['calendar','Calendar','clock']];
-     main?.insertAdjacentHTML('afterbegin','<section class="st-mobile-shortcuts" aria-label="Quick access to new tools"><div class="st-shortcut-title"><strong>Roster Studio</strong><span>v'+e(release())+' · Full demo</span></div><div class="st-shortcut-grid">'+items.map(([r,t,i])=>menuLink(r,t,i)).join('')+'</div><button type="button" class="btn light st-mobile-all" data-studio="mobile-menu">See all athlete & coach tools '+icon('arrow',17)+'</button></section>');
+     main?.insertAdjacentHTML('afterbegin','<section class="st-mobile-shortcuts" aria-label="Quick access to new tools"><div class="st-shortcut-title"><strong>Quick access</strong><span>Classroom demo</span></div><div class="st-shortcut-grid">'+items.map(([r,t,i])=>menuLink(r,t,i)).join('')+'</div><button type="button" class="btn light st-mobile-all" data-studio="mobile-menu">See all athlete & coach tools '+icon('arrow',17)+'</button></section>');
    }
    const main=q('#main');
    if(main&&!main.querySelector('.st-release-note'))main.insertAdjacentHTML('beforeend','<p class="st-release-note">Roster Studio · Mobile & desktop release v'+e(release())+' · Local demo</p>');
@@ -196,6 +214,11 @@
    const top=q('.app-topbar');if(top&&!top.querySelector('.st-top-actions')){
      const div=document.createElement('div');div.className='st-top-actions';
      div.innerHTML=button('search','Search')+button('theme',s.theme==='dark'?'Light':'Dark','', 'aria-label="Toggle color theme" aria-pressed="'+(s.theme==='dark')+'"')+button('collapse',s.collapsed?'Expand':'Collapse','', 'aria-label="Toggle sidebar" aria-pressed="'+s.collapsed+'"');
+     const glyphs={search:'search',theme:s.theme==='dark'?'sun':'moon',collapse:'rail'};
+     paths.sun='M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1';
+     paths.moon='M21 13A9 9 0 1 1 11 3Q9 15 21 13Z';
+     paths.rail='M3 4h18v16H3zM9 4v16';
+     for(const b of div.children){b.title=b.textContent;b.innerHTML=icon(glyphs[b.dataset.studio],19)+(b.dataset.studio==='search'?'Search':'')}
      const user=top.querySelector('.user-pill');top.insertBefore(div,user||null);
    }
    const nav=q('.sidebar .side-links');if(nav&&!nav.querySelector('.st-nav-label')){
@@ -257,5 +280,4 @@
    if(f.id!=='st-school-detail')logAction(({ 'st-goal':'Development goal added.','st-performance':'Performance benchmark logged.','st-need':'Position recruiting target saved.','st-assessment':'Fictional athlete evaluation saved.','st-coach-event':'Scouting calendar event added.'})[f.id]||'Highlight labels updated.');
    S();commit('Saved on this device. Nothing was sent.');
  });
- render(true);
 })();
